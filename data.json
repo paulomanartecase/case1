@@ -1,0 +1,18 @@
+{
+  "Samsung": {
+    "Galaxy A23": {
+      "compatibilidade": "Boa",
+      "notas": "Botões bem posicionados, câmara central"
+    },
+    "Galaxy S21": {
+      "compatibilidade": "Excelente",
+      "notas": "Design simétrico, encaixe perfeito"
+    }
+  },
+  "Apple": {
+    "iPhone 13": {
+      "compatibilidade": "Boa",
+      "notas": "Câmara dupla, botão lateral"
+    }
+  }
+}
