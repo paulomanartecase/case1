@@ -83,10 +83,17 @@ class PhoneSimilarity(BaseModel):
     dimension_score: float
     camera_score: float
     button_score: float
+    is_compatible: bool = False
+    compatibility_level: str = "unknown"
+    dimension_details: Optional[dict] = None
+    camera_details: Optional[dict] = None
+    button_details: Optional[dict] = None
 
 class ComparisonResult(BaseModel):
     reference_phone: PhoneSpecs
     similar_phones: List[PhoneSimilarity]
+    compatible_count: int = 0
+    partial_count: int = 0
 
 # Case compatibility calculation functions
 # Tolerances for case compatibility (in mm)
