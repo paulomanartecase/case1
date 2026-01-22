@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-01-22T22:10:12.835154",
+  "total_tests": 9,
+  "passed_tests": 8,
+  "success_rate": "88.9%",
+  "test_details": [
+    {
+      "test": "API Root",
+      "success": true,
+      "details": "Status: 200, Message: PhoneCompare API v1.0"
+    },
+    {
+      "test": "Get All Phones",
+      "success": true,
+      "details": "Status: 200, Count: 18 phones, Structure valid"
+    },
+    {
+      "test": "Get Phones - Brand Filter",
+      "success": true,
+      "details": "Brand filter - Status: 200, Xiaomi phones: 4"
+    },
+    {
+      "test": "Get Phones - Search Filter",
+      "success": true,
+      "details": "Search filter - Status: 200, iPhone results: 2"
+    },
+    {
+      "test": "Get Brands",
+      "success": true,
+      "details": "Status: 200, Brands count: 10, Expected brands found: 10/10"
+    },
+    {
+      "test": "Get Specific Phone",
+      "success": true,
+      "details": "Status: 200, Phone: Xiaomi Redmi Note 9S"
+    },
+    {
+      "test": "Compare Phone",
+      "success": true,
+      "details": "Status: 200, Reference: Xiaomi Redmi Note 9S, Similar phones: 10, Scores valid: True"
+    },
+    {
+      "test": "Compare Phone - Brand Filter",
+      "success": true,
+      "details": "Status: 200, Samsung similar phones: 3"
+    },
+    {
+      "test": "Get Specific Phone",
+      "success": false,
+      "details": "Status: 404, Phone not found (expected for invalid ID)"
+    }
+  ]
+}
