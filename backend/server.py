@@ -535,21 +535,13 @@ SAMPLE_PHONES = [
         "screen_size": 5.92, "weight": 172, "year": 2023,
         "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
     },
-    {
-        "brand": "Nothing", "model": "Phone 2", "display_name": "Nothing Phone 2",
-        "height": 162.1, "width": 76.4, "thickness": 8.6,
-        "camera_x": 50, "camera_y": 15, "camera_layout": "vertical", "num_cameras": 2,
-        "power_button_y": 45, "volume_button_y": 40,
-        "screen_size": 6.7, "weight": 201, "year": 2023
-    },
-    {
-        "brand": "Huawei", "model": "P60 Pro", "display_name": "Huawei P60 Pro",
-        "height": 161.0, "width": 74.5, "thickness": 8.3,
-        "camera_x": 50, "camera_y": 15, "camera_layout": "circular", "num_cameras": 3,
-        "power_button_y": 45, "volume_button_y": 40,
-        "screen_size": 6.67, "weight": 200, "year": 2023
-    }
 ]
+
+# Autocomplete suggestions model
+class AutocompleteResult(BaseModel):
+    id: str
+    display_name: str
+    brand: str
 
 # API Routes
 @api_router.get("/")
