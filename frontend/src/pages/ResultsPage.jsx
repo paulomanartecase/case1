@@ -91,7 +91,7 @@ const ComparisonModal = ({ isOpen, onClose, referencePhone, comparedPhone, score
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-[#121212] border-[#27272A] text-white max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="bg-[#121212] border-[#27272A] text-white max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader className="sticky-header py-4 -mx-6 px-6 border-b border-[#27272A]">
           <DialogTitle className="text-xl font-bold" style={{ fontFamily: 'Chivo, sans-serif' }}>
             Comparação Detalhada
@@ -99,6 +99,36 @@ const ComparisonModal = ({ isOpen, onClose, referencePhone, comparedPhone, score
         </DialogHeader>
         
         <div className="space-y-6 pt-4">
+          {/* Visual Phone Comparison */}
+          <div className="bg-[#0A0A0A] rounded-xl p-6">
+            <h4 className="text-white font-semibold mb-4 text-center" style={{ fontFamily: 'Chivo, sans-serif' }}>
+              Posição das Câmeras e Botões
+            </h4>
+            <div className="flex justify-center items-end gap-8">
+              <div className="text-center">
+                <PhoneSilhouette phone={referencePhone} size="lg" showLabels={true} />
+                <p className="text-blue-400 text-sm mt-2 font-medium">{referencePhone.brand}</p>
+                <p className="text-gray-500 text-xs">{referencePhone.camera_layout}</p>
+              </div>
+              <div className="text-gray-600 text-2xl font-bold">vs</div>
+              <div className="text-center">
+                <PhoneSilhouette phone={comparedPhone} size="lg" showLabels={true} />
+                <p className="text-purple-400 text-sm mt-2 font-medium">{comparedPhone.brand}</p>
+                <p className="text-gray-500 text-xs">{comparedPhone.camera_layout}</p>
+              </div>
+            </div>
+            <div className="flex justify-center gap-6 mt-4 text-xs">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-blue-500 rounded"></div>
+                <span className="text-gray-400">Botão Power</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-purple-500 rounded"></div>
+                <span className="text-gray-400">Botões Volume</span>
+              </div>
+            </div>
+          </div>
+
           {/* Phone names header */}
           <div className="grid grid-cols-3 gap-4 text-center">
             <div className="text-sm text-gray-500">Especificação</div>
