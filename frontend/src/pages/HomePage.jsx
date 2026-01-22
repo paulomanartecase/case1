@@ -135,11 +135,23 @@ export default function HomePage() {
       
       {/* Header */}
       <header className="relative z-10 pt-8 pb-4 px-6 md:px-12">
-        <div className="max-w-6xl mx-auto flex items-center gap-3">
-          <Smartphone className="w-8 h-8 text-blue-500" strokeWidth={1.5} />
-          <h1 className="text-2xl font-black tracking-tight text-white" style={{ fontFamily: 'Chivo, sans-serif' }}>
-            PhoneCompare
-          </h1>
+        <div className="max-w-6xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Smartphone className="w-8 h-8 text-blue-500" strokeWidth={1.5} />
+            <h1 className="text-2xl font-black tracking-tight text-white" style={{ fontFamily: 'Chivo, sans-serif' }}>
+              PhoneCompare
+            </h1>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/admin")}
+            className="text-gray-400 hover:text-white hover:bg-[#1E1E1E] gap-2"
+            data-testid="admin-link"
+          >
+            <Database className="w-4 h-4" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Importar</span>
+          </Button>
         </div>
       </header>
 
