@@ -386,7 +386,7 @@ export default function HomePage() {
       <footer className="relative z-10 py-8 px-6 border-t border-[#1E1E1E]">
         <div className="max-w-6xl mx-auto text-center">
           <p className="text-gray-600 text-sm">
-            PhoneCompare © 2024 • Encontre o telemóvel perfeito
+            PhoneCase Finder © 2024 • Encontre capas compatíveis para qualquer telemóvel
           </p>
         </div>
       </footer>
