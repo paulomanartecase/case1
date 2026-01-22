@@ -340,10 +340,6 @@ async def compare_phone(
         query["brand"] = {"$regex": f"^{brand}$", "$options": "i"}
     all_phones = await db.phones.find(query, {"_id": 0}).to_list(100)
     
-    # Apply brand filter
-    if brand:
-        all_phones = [p for p in all_phones if p['brand'].lower() == brand.lower()]
-    
     # Calculate similarities
     similarities = []
     for phone in all_phones:
