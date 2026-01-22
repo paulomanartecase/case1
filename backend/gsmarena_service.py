@@ -1,13 +1,13 @@
 """
-GSMArena Scraper Service
-Fetches phone specifications from GSMArena website
+GSMArena Scraper Service - Enhanced Version
+Fetches phone specifications from GSMArena website with improved camera and button parsing
 """
 import requests
 from bs4 import BeautifulSoup
 import re
 import time
 import logging
-from typing import Optional, Dict, List
+from typing import Optional, Dict, List, Tuple
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -21,6 +21,126 @@ HEADERS = {
 }
 
 BASE_URL = "https://www.gsmarena.com"
+
+# Camera layout patterns based on real phone designs
+CAMERA_LAYOUTS = {
+    # Apple - square module top-left
+    "Apple": {
+        "default": {"layout": "square", "x": 15, "y": 8},
+        "Pro": {"layout": "square", "x": 15, "y": 8},
+        "Pro Max": {"layout": "square", "x": 15, "y": 8},
+    },
+    # Samsung - vertical strip top-left (S series) or center (A series)
+    "Samsung": {
+        "default": {"layout": "vertical", "x": 15, "y": 8},
+        "Galaxy S": {"layout": "vertical", "x": 15, "y": 5},
+        "Galaxy A": {"layout": "vertical", "x": 15, "y": 8},
+        "Galaxy Z Fold": {"layout": "vertical", "x": 15, "y": 8},
+        "Galaxy Z Flip": {"layout": "vertical", "x": 50, "y": 8},
+    },
+    # Google Pixel - horizontal bar across top
+    "Google": {
+        "default": {"layout": "horizontal", "x": 50, "y": 6},
+        "Pixel": {"layout": "horizontal", "x": 50, "y": 6},
+    },
+    # Xiaomi - varies by series
+    "Xiaomi": {
+        "default": {"layout": "vertical", "x": 15, "y": 8},
+        "Redmi Note": {"layout": "vertical", "x": 15, "y": 8},
+        "Mi": {"layout": "square", "x": 15, "y": 10},
+        "14 Ultra": {"layout": "circular", "x": 50, "y": 15},
+        "13 Ultra": {"layout": "circular", "x": 50, "y": 15},
+    },
+    # OnePlus - circular (recent) or vertical (older)
+    "OnePlus": {
+        "default": {"layout": "circular", "x": 50, "y": 12},
+        "11": {"layout": "circular", "x": 15, "y": 12},
+        "12": {"layout": "circular", "x": 15, "y": 12},
+        "Nord": {"layout": "vertical", "x": 15, "y": 10},
+    },
+    # Huawei - circular module center
+    "Huawei": {
+        "default": {"layout": "circular", "x": 50, "y": 12},
+        "P60": {"layout": "circular", "x": 50, "y": 15},
+        "Mate": {"layout": "circular", "x": 50, "y": 12},
+    },
+    # Oppo - vertical or circular
+    "Oppo": {
+        "default": {"layout": "vertical", "x": 15, "y": 10},
+        "Find X": {"layout": "circular", "x": 50, "y": 12},
+        "Reno": {"layout": "vertical", "x": 15, "y": 10},
+    },
+    # Vivo - circular center
+    "Vivo": {
+        "default": {"layout": "circular", "x": 50, "y": 12},
+        "X": {"layout": "circular", "x": 50, "y": 12},
+    },
+    # Realme - vertical left or circular center
+    "Realme": {
+        "default": {"layout": "vertical", "x": 15, "y": 10},
+        "GT": {"layout": "vertical", "x": 15, "y": 8},
+        "11 Pro": {"layout": "circular", "x": 50, "y": 12},
+    },
+    # Motorola - circular center (signature design)
+    "Motorola": {
+        "default": {"layout": "circular", "x": 50, "y": 12},
+        "Edge": {"layout": "circular", "x": 50, "y": 10},
+        "Razr": {"layout": "vertical", "x": 50, "y": 8},
+    },
+    # Nothing - vertical center with LED pattern
+    "Nothing": {
+        "default": {"layout": "vertical", "x": 50, "y": 12},
+        "Phone": {"layout": "vertical", "x": 50, "y": 12},
+    },
+    # Sony - vertical left (classic design)
+    "Sony": {
+        "default": {"layout": "vertical", "x": 15, "y": 8},
+        "Xperia": {"layout": "vertical", "x": 15, "y": 8},
+    },
+    # Asus - vertical center
+    "Asus": {
+        "default": {"layout": "vertical", "x": 50, "y": 12},
+        "ROG": {"layout": "vertical", "x": 50, "y": 12},
+        "Zenfone": {"layout": "vertical", "x": 15, "y": 10},
+    },
+    # POCO - similar to Xiaomi
+    "POCO": {
+        "default": {"layout": "vertical", "x": 15, "y": 10},
+        "X": {"layout": "square", "x": 50, "y": 12},
+        "F": {"layout": "vertical", "x": 15, "y": 10},
+    },
+    # Honor
+    "Honor": {
+        "default": {"layout": "circular", "x": 50, "y": 12},
+        "Magic": {"layout": "circular", "x": 50, "y": 12},
+    },
+    # ZTE/Nubia
+    "ZTE": {
+        "default": {"layout": "circular", "x": 50, "y": 15},
+        "nubia": {"layout": "circular", "x": 50, "y": 15},
+    },
+}
+
+# Button positions vary by brand and form factor
+BUTTON_POSITIONS = {
+    # Most phones: power on right at ~40-50%, volume on left at ~35-45%
+    "Apple": {"power_y": 50, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+    "Samsung": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+    "Google": {"power_y": 45, "volume_y": 55, "power_side": "right", "volume_side": "right"},  # Both on right
+    "Xiaomi": {"power_y": 42, "volume_y": 35, "power_side": "right", "volume_side": "right"},
+    "OnePlus": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+    "Huawei": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "right"},
+    "Oppo": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+    "Vivo": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "right"},
+    "Realme": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+    "Motorola": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+    "Nothing": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+    "Sony": {"power_y": 45, "volume_y": 35, "power_side": "right", "volume_side": "right"},  # Dedicated camera button
+    "Asus": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "right"},
+    "POCO": {"power_y": 42, "volume_y": 35, "power_side": "right", "volume_side": "right"},
+    "Honor": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "right"},
+    "ZTE": {"power_y": 45, "volume_y": 40, "power_side": "right", "volume_side": "left"},
+}
 
 @dataclass
 class PhoneSpecsFromGSM:
@@ -95,22 +215,30 @@ def get_phone_specs(phone_url: str) -> Optional[Dict]:
             if img:
                 specs['image_url'] = img.get('src')
         
-        # Parse specs tables
+        # Parse specs tables - improved parsing
         spec_tables = soup.find_all('table', {'cellspacing': '0'})
         
+        current_category = ""
         for table in spec_tables:
             rows = table.find_all('tr')
             for row in rows:
-                header = row.find('th')
-                if not header:
-                    header = row.find('td', class_='ttl')
+                # Check for category header
+                th = row.find('th')
+                if th and 'ttl' not in th.get('class', []):
+                    current_category = th.get_text(strip=True).lower()
                 
-                value_td = row.find('td', class_='nfo')
+                # Get spec name and value
+                ttl = row.find('td', class_='ttl')
+                nfo = row.find('td', class_='nfo')
                 
-                if header and value_td:
-                    key = header.get_text(strip=True).lower()
-                    value = value_td.get_text(strip=True)
-                    specs[key] = value
+                if ttl and nfo:
+                    key = ttl.get_text(strip=True).lower()
+                    value = nfo.get_text(strip=True)
+                    
+                    # Store with category prefix for disambiguation
+                    full_key = f"{current_category}_{key}" if current_category else key
+                    specs[full_key] = value
+                    specs[key] = value  # Also store without prefix for backward compatibility
         
         return specs
         
@@ -118,7 +246,7 @@ def get_phone_specs(phone_url: str) -> Optional[Dict]:
         logger.error(f"Error fetching phone specs: {e}")
         return None
 
-def parse_dimensions(dimension_str: str) -> tuple:
+def parse_dimensions(dimension_str: str) -> Tuple[float, float, float]:
     """Parse dimension string like '165.75 x 76.68 x 8.8 mm' to (height, width, thickness)"""
     try:
         # Remove 'mm' and extra text
@@ -163,69 +291,168 @@ def parse_year(announced_str: str) -> int:
 def count_cameras(camera_str: str) -> int:
     """Count number of cameras from camera string"""
     try:
-        # Count MP mentions
-        mp_count = len(re.findall(r'\d+\s*MP', camera_str, re.IGNORECASE))
-        if mp_count > 0:
-            return mp_count
+        # Count MP mentions (each camera has MP rating)
+        mp_matches = re.findall(r'(\d+(?:\.\d+)?)\s*MP', camera_str, re.IGNORECASE)
+        if mp_matches:
+            return len(mp_matches)
+        
+        # Alternative: count "+" separated cameras
+        if '+' in camera_str:
+            return camera_str.count('+') + 1
+            
     except:
         pass
     return 1
 
-def determine_camera_layout(camera_str: str, brand: str) -> tuple:
-    """Determine camera layout and position based on brand and camera count"""
+def analyze_camera_details(camera_str: str, brand: str, model: str) -> Dict:
+    """
+    Analyze camera string to determine layout and position.
+    Returns dict with layout, x, y positions.
+    """
     num_cameras = count_cameras(camera_str)
     
-    # Default positions based on common layouts
-    layouts = {
-        'Apple': ('square', 25, 10),
-        'Samsung': ('vertical', 25, 10),
-        'Google': ('horizontal', 50, 8),
-        'Xiaomi': ('vertical', 25, 12),
-        'OnePlus': ('vertical', 25, 12),
-        'POCO': ('vertical', 25, 12),
-        'Realme': ('vertical', 25, 10),
-        'Oppo': ('vertical', 25, 12),
-        'Vivo': ('circular', 50, 12),
-        'Huawei': ('circular', 50, 15),
-        'Motorola': ('circular', 50, 12),
-        'Nothing': ('vertical', 50, 15),
-        'Sony': ('vertical', 25, 10),
-        'Asus': ('vertical', 50, 15),
-    }
+    # Get brand-specific layouts
+    brand_layouts = CAMERA_LAYOUTS.get(brand, CAMERA_LAYOUTS.get("Samsung", {}))
     
-    layout, x, y = layouts.get(brand, ('vertical', 25, 12))
-    return layout, x, y
+    # Try to match specific model patterns
+    layout_info = None
+    for pattern, info in brand_layouts.items():
+        if pattern != "default" and pattern.lower() in model.lower():
+            layout_info = info
+            break
+    
+    # Fall back to default for brand
+    if not layout_info:
+        layout_info = brand_layouts.get("default", {"layout": "vertical", "x": 15, "y": 10})
+    
+    # Adjust based on number of cameras
+    layout = layout_info["layout"]
+    x = layout_info["x"]
+    y = layout_info["y"]
+    
+    # Large camera modules (4+ cameras) often centered
+    if num_cameras >= 4:
+        if layout == "vertical":
+            y = max(y, 8)  # Extend downward
+        elif layout == "square":
+            x = min(x, 20)  # Keep in corner but larger
+    
+    # Periscope/telephoto detection - these modules are usually larger
+    if any(keyword in camera_str.lower() for keyword in ['periscope', 'telephoto', '5x', '10x']):
+        if layout == "vertical":
+            y = max(y, 10)  # Larger vertical module
+    
+    return {
+        "num_cameras": num_cameras,
+        "layout": layout,
+        "x": x,
+        "y": y
+    }
+
+def analyze_button_positions(brand: str, model: str, dimensions: Tuple[float, float, float]) -> Dict:
+    """
+    Analyze button positions based on brand and phone dimensions.
+    Returns dict with power_y and volume_y positions (0-100 scale from top).
+    """
+    height, width, thickness = dimensions
+    
+    # Get brand-specific button positions
+    button_info = BUTTON_POSITIONS.get(brand, BUTTON_POSITIONS.get("Samsung"))
+    
+    power_y = button_info["power_y"]
+    volume_y = button_info["volume_y"]
+    
+    # Adjust based on phone height - taller phones have buttons slightly higher
+    if height > 165:  # Tall phone
+        power_y = min(power_y, 45)
+        volume_y = min(volume_y, 40)
+    elif height < 150:  # Compact phone
+        power_y = max(power_y, 48)
+        volume_y = max(volume_y, 42)
+    
+    # Gaming phones (ROG, etc.) often have shoulder buttons
+    if 'ROG' in model or 'gaming' in model.lower():
+        power_y = 50  # Centered for gaming grip
+        volume_y = 45
+    
+    # Foldable phones have different button positions
+    if any(keyword in model.lower() for keyword in ['fold', 'flip', 'razr']):
+        power_y = 40
+        volume_y = 35
+    
+    return {
+        "power_y": power_y,
+        "volume_y": volume_y,
+        "power_side": button_info.get("power_side", "right"),
+        "volume_side": button_info.get("volume_side", "left")
+    }
 
 def convert_gsm_to_phone_specs(gsm_data: Dict, brand: str) -> Optional[Dict]:
-    """Convert GSMArena data to our phone format"""
+    """Convert GSMArena data to our phone format with enhanced parsing"""
     try:
         name = gsm_data.get('name', '')
         
         # Parse dimensions
-        dimensions = gsm_data.get('dimensions', gsm_data.get('body', ''))
-        height, width, thickness = parse_dimensions(dimensions)
+        dimensions_str = gsm_data.get('dimensions', gsm_data.get('body_dimensions', ''))
+        height, width, thickness = parse_dimensions(dimensions_str)
+        
+        if height == 0 or width == 0:
+            # Try alternative keys
+            for key in gsm_data:
+                if 'dimension' in key.lower():
+                    height, width, thickness = parse_dimensions(gsm_data[key])
+                    if height > 0:
+                        break
         
         if height == 0 or width == 0:
             return None
         
         # Parse weight
-        weight = parse_weight(gsm_data.get('weight', ''))
+        weight_str = gsm_data.get('weight', gsm_data.get('body_weight', ''))
+        weight = parse_weight(weight_str)
+        if weight == 0:
+            for key in gsm_data:
+                if 'weight' in key.lower():
+                    weight = parse_weight(gsm_data[key])
+                    if weight > 0:
+                        break
         
         # Parse display
-        display = gsm_data.get('size', gsm_data.get('display', ''))
-        screen_size = parse_screen_size(display)
+        display_str = gsm_data.get('size', gsm_data.get('display_size', ''))
+        screen_size = parse_screen_size(display_str)
+        if screen_size == 0:
+            for key in gsm_data:
+                if 'size' in key.lower() or 'display' in key.lower():
+                    screen_size = parse_screen_size(gsm_data[key])
+                    if screen_size > 0:
+                        break
         
         # Parse year
-        announced = gsm_data.get('announced', gsm_data.get('launch', ''))
-        year = parse_year(announced)
-        
-        # Parse cameras
-        camera_info = gsm_data.get('main camera', gsm_data.get('camera', ''))
-        num_cameras = count_cameras(camera_info)
-        layout, cam_x, cam_y = determine_camera_layout(camera_info, brand)
+        announced_str = gsm_data.get('announced', gsm_data.get('launch_announced', ''))
+        year = parse_year(announced_str)
+        if year == 2024:
+            for key in gsm_data:
+                if 'announced' in key.lower() or 'launch' in key.lower():
+                    year = parse_year(gsm_data[key])
+                    if year != 2024:
+                        break
         
         # Extract model name (remove brand from name)
         model = name.replace(brand, '').strip()
+        
+        # Enhanced camera analysis
+        camera_str = ""
+        for key in ['main camera_single', 'main camera_dual', 'main camera_triple', 'main camera_quad', 'main camera']:
+            if key in gsm_data:
+                camera_str = gsm_data[key]
+                break
+        if not camera_str:
+            camera_str = gsm_data.get('camera', '')
+        
+        camera_info = analyze_camera_details(camera_str, brand, model)
+        
+        # Enhanced button analysis
+        button_info = analyze_button_positions(brand, model, (height, width, thickness))
         
         return {
             'brand': brand,
@@ -236,12 +463,12 @@ def convert_gsm_to_phone_specs(gsm_data: Dict, brand: str) -> Optional[Dict]:
             'thickness': thickness,
             'screen_size': screen_size,
             'weight': weight,
-            'num_cameras': num_cameras,
-            'camera_layout': layout,
-            'camera_x': cam_x,
-            'camera_y': cam_y,
-            'power_button_y': 45,  # Standard position
-            'volume_button_y': 40,  # Standard position
+            'num_cameras': camera_info['num_cameras'],
+            'camera_layout': camera_info['layout'],
+            'camera_x': camera_info['x'],
+            'camera_y': camera_info['y'],
+            'power_button_y': button_info['power_y'],
+            'volume_button_y': button_info['volume_y'],
             'year': year,
             'image_url': gsm_data.get('image_url')
         }
@@ -287,6 +514,8 @@ BRAND_URLS = {
     'Asus': f'{BASE_URL}/asus-phones-46.php',
     'Nothing': f'{BASE_URL}/nothing-phones-128.php',
     'POCO': f'{BASE_URL}/xiaomi-phones-80.php',  # POCO is under Xiaomi
+    'Honor': f'{BASE_URL}/honor-phones-121.php',
+    'ZTE': f'{BASE_URL}/zte-phones-62.php',
 }
 
 def get_brand_phones(brand: str, limit: int = 10) -> List[Dict]:
@@ -305,7 +534,7 @@ def get_brand_phones(brand: str, limit: int = 10) -> List[Dict]:
         makers = soup.find_all('div', class_='makers')
         for maker in makers:
             links = maker.find_all('a')
-            for link in links[:limit]:
+            for link in links[:limit * 2]:  # Get more to filter
                 phone_url = link.get('href', '')
                 img = link.find('img')
                 name_span = link.find('span')
@@ -322,6 +551,11 @@ def get_brand_phones(brand: str, limit: int = 10) -> List[Dict]:
                         'image': img.get('src') if img else None,
                         'brand': brand
                     })
+                    
+                    if len(phones) >= limit:
+                        break
+            if len(phones) >= limit:
+                break
         
         return phones[:limit]
         
