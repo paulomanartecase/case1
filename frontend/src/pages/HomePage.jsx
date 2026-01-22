@@ -1,12 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Search, Smartphone, Ruler, Camera, CircleDot } from "lucide-react";
+import { Search, Smartphone, Ruler, Camera, CircleDot, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { API } from "@/App";
 
@@ -18,6 +17,12 @@ export default function HomePage() {
   const [selectedBrand, setSelectedBrand] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchResults, setSearchResults] = useState([]);
+  
+  // Autocomplete state
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const searchRef = useRef(null);
 
   const fetchPhones = useCallback(async () => {
     try {
@@ -46,6 +51,20 @@ export default function HomePage() {
     }
   };
 
+  const fetchAutocomplete = async (query) => {
+    if (query.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    try {
+      const response = await axios.get(`${API}/autocomplete`, { params: { q: query, limit: 8 } });
+      setSuggestions(response.data);
+      setShowSuggestions(true);
+    } catch (error) {
+      console.error("Error fetching autocomplete:", error);
+    }
+  };
+
   useEffect(() => {
     fetchBrands();
     fetchPhones();
@@ -58,8 +77,55 @@ export default function HomePage() {
     return () => clearTimeout(timer);
   }, [searchQuery, selectedBrand, fetchPhones]);
 
+  // Autocomplete debounce
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchAutocomplete(searchQuery);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Close suggestions on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const handlePhoneSelect = (phoneId) => {
     navigate(`/results/${phoneId}`);
+  };
+
+  const handleSuggestionClick = (suggestion) => {
+    setShowSuggestions(false);
+    navigate(`/results/${suggestion.id}`);
+  };
+
+  const handleKeyDown = (e) => {
+    if (!showSuggestions || suggestions.length === 0) return;
+    
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveSuggestion(prev => Math.min(prev + 1, suggestions.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveSuggestion(prev => Math.max(prev - 1, -1));
+    } else if (e.key === "Enter" && activeSuggestion >= 0) {
+      e.preventDefault();
+      handleSuggestionClick(suggestions[activeSuggestion]);
+    } else if (e.key === "Escape") {
+      setShowSuggestions(false);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchQuery("");
+    setSuggestions([]);
+    setShowSuggestions(false);
   };
 
   return (
@@ -94,19 +160,58 @@ export default function HomePage() {
             posição de câmeras e botões semelhantes.
           </p>
 
-          {/* Search Bar */}
-          <div className="relative max-w-2xl mx-auto mt-8">
+          {/* Search Bar with Autocomplete */}
+          <div className="relative max-w-2xl mx-auto mt-8" ref={searchRef}>
             <div className="relative">
               <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" strokeWidth={1.5} />
               <Input
                 type="text"
-                placeholder="Pesquisar telemóvel (ex: iPhone 14, Galaxy S24...)"
+                placeholder="Pesquisar telemóvel (ex: iPhone 15, Galaxy S24...)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-14 pl-14 pr-6 rounded-full bg-[#1E1E1E] border-[#27272A] text-lg text-white placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all search-input"
+                onKeyDown={handleKeyDown}
+                onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                className="w-full h-14 pl-14 pr-12 rounded-full bg-[#1E1E1E] border-[#27272A] text-lg text-white placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all search-input"
                 data-testid="search-input"
               />
+              {searchQuery && (
+                <button
+                  onClick={clearSearch}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                  data-testid="clear-search"
+                >
+                  <X className="w-5 h-5" strokeWidth={1.5} />
+                </button>
+              )}
             </div>
+
+            {/* Autocomplete Dropdown */}
+            {showSuggestions && suggestions.length > 0 && (
+              <div 
+                className="absolute top-full left-0 right-0 mt-2 bg-[#121212] border border-[#27272A] rounded-xl overflow-hidden shadow-2xl z-50"
+                data-testid="autocomplete-dropdown"
+              >
+                {suggestions.map((suggestion, index) => (
+                  <button
+                    key={suggestion.id}
+                    onClick={() => handleSuggestionClick(suggestion)}
+                    className={`w-full px-5 py-3 flex items-center gap-4 text-left transition-colors ${
+                      index === activeSuggestion ? "bg-blue-500/20" : "hover:bg-[#1E1E1E]"
+                    }`}
+                    data-testid={`suggestion-${index}`}
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-[#1E1E1E] flex items-center justify-center">
+                      <Smartphone className="w-4 h-4 text-gray-500" strokeWidth={1.5} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-medium truncate">{suggestion.display_name}</p>
+                      <p className="text-gray-500 text-sm">{suggestion.brand}</p>
+                    </div>
+                    <span className="text-xs text-blue-400">Comparar →</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Brand Filters */}
@@ -187,9 +292,23 @@ export default function HomePage() {
                           {phone.model}
                         </h4>
                       </div>
-                      <div className="w-10 h-16 phone-placeholder flex items-center justify-center">
-                        <Smartphone className="w-5 h-5 text-gray-600" strokeWidth={1} />
-                      </div>
+                      {phone.image_url ? (
+                        <div className="w-12 h-16 rounded-lg overflow-hidden bg-[#1E1E1E]">
+                          <img 
+                            src={phone.image_url} 
+                            alt={phone.display_name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.parentElement.innerHTML = '<div class="w-full h-full flex items-center justify-center"><svg class="w-5 h-5 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="5" y="2" width="14" height="20" rx="3"/></svg></div>';
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-10 h-16 phone-placeholder flex items-center justify-center">
+                          <Smartphone className="w-5 h-5 text-gray-600" strokeWidth={1} />
+                        </div>
+                      )}
                     </div>
                     
                     <div className="space-y-2 mt-4">
