@@ -134,119 +134,406 @@ def calculate_total_similarity(phone1: dict, phone2: dict) -> dict:
         "button": btn_score
     }
 
-# Sample phone database
+# Phone image URLs
+PHONE_IMAGES = {
+    "default": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400",
+    "xiaomi": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400",
+    "samsung": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400",
+    "apple": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400",
+    "google": "https://images.unsplash.com/photo-1761645446921-27d641efa0b5?w=400",
+}
+
+# Sample phone database - Extended with 40+ phones
 SAMPLE_PHONES = [
+    # Xiaomi
     {
         "brand": "Xiaomi", "model": "Redmi Note 9S", "display_name": "Xiaomi Redmi Note 9S",
         "height": 165.75, "width": 76.68, "thickness": 8.8,
         "camera_x": 50, "camera_y": 15, "camera_layout": "square", "num_cameras": 4,
         "power_button_y": 40, "volume_button_y": 35,
-        "screen_size": 6.67, "weight": 209, "year": 2020
+        "screen_size": 6.67, "weight": 209, "year": 2020,
+        "image_url": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400"
     },
     {
         "brand": "Xiaomi", "model": "Redmi Note 10 Pro", "display_name": "Xiaomi Redmi Note 10 Pro",
         "height": 164.0, "width": 76.5, "thickness": 8.1,
         "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 4,
         "power_button_y": 42, "volume_button_y": 38,
-        "screen_size": 6.67, "weight": 193, "year": 2021
+        "screen_size": 6.67, "weight": 193, "year": 2021,
+        "image_url": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400"
     },
     {
-        "brand": "Samsung", "model": "Galaxy A52", "display_name": "Samsung Galaxy A52",
-        "height": 159.9, "width": 75.1, "thickness": 8.4,
+        "brand": "Xiaomi", "model": "Redmi Note 11", "display_name": "Xiaomi Redmi Note 11",
+        "height": 159.87, "width": 73.87, "thickness": 8.09,
         "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 4,
-        "power_button_y": 45, "volume_button_y": 40,
-        "screen_size": 6.5, "weight": 189, "year": 2021
+        "power_button_y": 42, "volume_button_y": 35,
+        "screen_size": 6.43, "weight": 179, "year": 2022,
+        "image_url": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400"
     },
     {
-        "brand": "Samsung", "model": "Galaxy S21", "display_name": "Samsung Galaxy S21",
-        "height": 151.7, "width": 71.2, "thickness": 7.9,
-        "camera_x": 15, "camera_y": 8, "camera_layout": "vertical", "num_cameras": 3,
-        "power_button_y": 48, "volume_button_y": 42,
-        "screen_size": 6.2, "weight": 169, "year": 2021
-    },
-    {
-        "brand": "Samsung", "model": "Galaxy S24", "display_name": "Samsung Galaxy S24",
-        "height": 147.0, "width": 70.6, "thickness": 7.6,
-        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
-        "power_button_y": 45, "volume_button_y": 40,
-        "screen_size": 6.2, "weight": 167, "year": 2024
-    },
-    {
-        "brand": "Apple", "model": "iPhone 14", "display_name": "Apple iPhone 14",
-        "height": 146.7, "width": 71.5, "thickness": 7.8,
-        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 2,
-        "power_button_y": 50, "volume_button_y": 45,
-        "screen_size": 6.1, "weight": 172, "year": 2022
-    },
-    {
-        "brand": "Apple", "model": "iPhone 15 Pro", "display_name": "Apple iPhone 15 Pro",
-        "height": 146.6, "width": 70.6, "thickness": 8.25,
-        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 3,
-        "power_button_y": 50, "volume_button_y": 45,
-        "screen_size": 6.1, "weight": 187, "year": 2023
-    },
-    {
-        "brand": "OnePlus", "model": "Nord 2", "display_name": "OnePlus Nord 2",
-        "height": 158.9, "width": 73.2, "thickness": 8.25,
+        "brand": "Xiaomi", "model": "Redmi Note 12 Pro", "display_name": "Xiaomi Redmi Note 12 Pro",
+        "height": 162.9, "width": 76.0, "thickness": 7.9,
         "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
-        "power_button_y": 45, "volume_button_y": 40,
-        "screen_size": 6.43, "weight": 189, "year": 2021
-    },
-    {
-        "brand": "Google", "model": "Pixel 7", "display_name": "Google Pixel 7",
-        "height": 155.6, "width": 73.2, "thickness": 8.7,
-        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 2,
-        "power_button_y": 45, "volume_button_y": 55,
-        "screen_size": 6.3, "weight": 197, "year": 2022
-    },
-    {
-        "brand": "Google", "model": "Pixel 8 Pro", "display_name": "Google Pixel 8 Pro",
-        "height": 162.6, "width": 76.5, "thickness": 8.8,
-        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 3,
-        "power_button_y": 45, "volume_button_y": 55,
-        "screen_size": 6.7, "weight": 213, "year": 2023
+        "power_button_y": 42, "volume_button_y": 38,
+        "screen_size": 6.67, "weight": 187, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400"
     },
     {
         "brand": "Xiaomi", "model": "13", "display_name": "Xiaomi 13",
         "height": 152.8, "width": 71.5, "thickness": 7.98,
         "camera_x": 25, "camera_y": 12, "camera_layout": "square", "num_cameras": 3,
         "power_button_y": 45, "volume_button_y": 38,
-        "screen_size": 6.36, "weight": 189, "year": 2023
+        "screen_size": 6.36, "weight": 189, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400"
     },
     {
         "brand": "Xiaomi", "model": "14", "display_name": "Xiaomi 14",
         "height": 152.8, "width": 71.5, "thickness": 8.2,
         "camera_x": 25, "camera_y": 12, "camera_layout": "square", "num_cameras": 3,
         "power_button_y": 45, "volume_button_y": 38,
-        "screen_size": 6.36, "weight": 193, "year": 2024
+        "screen_size": 6.36, "weight": 193, "year": 2024,
+        "image_url": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400"
     },
+    {
+        "brand": "Xiaomi", "model": "14 Ultra", "display_name": "Xiaomi 14 Ultra",
+        "height": 161.4, "width": 75.3, "thickness": 9.2,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "circular", "num_cameras": 4,
+        "power_button_y": 45, "volume_button_y": 38,
+        "screen_size": 6.73, "weight": 229, "year": 2024,
+        "image_url": "https://images.unsplash.com/photo-1761907174062-c8baf8b7edb3?w=400"
+    },
+    # Samsung
+    {
+        "brand": "Samsung", "model": "Galaxy A52", "display_name": "Samsung Galaxy A52",
+        "height": 159.9, "width": 75.1, "thickness": 8.4,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 4,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.5, "weight": 189, "year": 2021,
+        "image_url": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400"
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy A54", "display_name": "Samsung Galaxy A54",
+        "height": 158.2, "width": 76.7, "thickness": 8.2,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.4, "weight": 202, "year": 2023,
+        "image_url": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400"
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy S21", "display_name": "Samsung Galaxy S21",
+        "height": 151.7, "width": 71.2, "thickness": 7.9,
+        "camera_x": 15, "camera_y": 8, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 48, "volume_button_y": 42,
+        "screen_size": 6.2, "weight": 169, "year": 2021,
+        "image_url": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400"
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy S22", "display_name": "Samsung Galaxy S22",
+        "height": 146.0, "width": 70.6, "thickness": 7.6,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.1, "weight": 167, "year": 2022,
+        "image_url": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400"
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy S23", "display_name": "Samsung Galaxy S23",
+        "height": 146.3, "width": 70.9, "thickness": 7.6,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.1, "weight": 168, "year": 2023,
+        "image_url": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400"
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy S24", "display_name": "Samsung Galaxy S24",
+        "height": 147.0, "width": 70.6, "thickness": 7.6,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.2, "weight": 167, "year": 2024,
+        "image_url": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400"
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy S24 Ultra", "display_name": "Samsung Galaxy S24 Ultra",
+        "height": 162.3, "width": 79.0, "thickness": 8.6,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 4,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.8, "weight": 232, "year": 2024,
+        "image_url": "https://images.pexels.com/photos/35147149/pexels-photo-35147149.jpeg?w=400"
+    },
+    # Apple
+    {
+        "brand": "Apple", "model": "iPhone 13", "display_name": "Apple iPhone 13",
+        "height": 146.7, "width": 71.5, "thickness": 7.65,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 2,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.1, "weight": 173, "year": 2021,
+        "image_url": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400"
+    },
+    {
+        "brand": "Apple", "model": "iPhone 13 Pro Max", "display_name": "Apple iPhone 13 Pro Max",
+        "height": 160.8, "width": 78.1, "thickness": 7.65,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 3,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.7, "weight": 238, "year": 2021,
+        "image_url": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400"
+    },
+    {
+        "brand": "Apple", "model": "iPhone 14", "display_name": "Apple iPhone 14",
+        "height": 146.7, "width": 71.5, "thickness": 7.8,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 2,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.1, "weight": 172, "year": 2022,
+        "image_url": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400"
+    },
+    {
+        "brand": "Apple", "model": "iPhone 14 Pro Max", "display_name": "Apple iPhone 14 Pro Max",
+        "height": 160.7, "width": 77.6, "thickness": 7.85,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 3,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.7, "weight": 240, "year": 2022,
+        "image_url": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400"
+    },
+    {
+        "brand": "Apple", "model": "iPhone 15", "display_name": "Apple iPhone 15",
+        "height": 147.6, "width": 71.6, "thickness": 7.8,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 2,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.1, "weight": 171, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400"
+    },
+    {
+        "brand": "Apple", "model": "iPhone 15 Pro", "display_name": "Apple iPhone 15 Pro",
+        "height": 146.6, "width": 70.6, "thickness": 8.25,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 3,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.1, "weight": 187, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400"
+    },
+    {
+        "brand": "Apple", "model": "iPhone 15 Pro Max", "display_name": "Apple iPhone 15 Pro Max",
+        "height": 159.9, "width": 76.7, "thickness": 8.25,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 3,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.7, "weight": 221, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1695822958645-b2b058159215?w=400"
+    },
+    # Google
+    {
+        "brand": "Google", "model": "Pixel 6", "display_name": "Google Pixel 6",
+        "height": 158.6, "width": 74.8, "thickness": 8.9,
+        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 55,
+        "screen_size": 6.4, "weight": 207, "year": 2021,
+        "image_url": "https://images.unsplash.com/photo-1761645446921-27d641efa0b5?w=400"
+    },
+    {
+        "brand": "Google", "model": "Pixel 7", "display_name": "Google Pixel 7",
+        "height": 155.6, "width": 73.2, "thickness": 8.7,
+        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 55,
+        "screen_size": 6.3, "weight": 197, "year": 2022,
+        "image_url": "https://images.unsplash.com/photo-1761645446921-27d641efa0b5?w=400"
+    },
+    {
+        "brand": "Google", "model": "Pixel 7 Pro", "display_name": "Google Pixel 7 Pro",
+        "height": 162.9, "width": 76.6, "thickness": 8.9,
+        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 55,
+        "screen_size": 6.7, "weight": 212, "year": 2022,
+        "image_url": "https://images.unsplash.com/photo-1761645446921-27d641efa0b5?w=400"
+    },
+    {
+        "brand": "Google", "model": "Pixel 8", "display_name": "Google Pixel 8",
+        "height": 150.5, "width": 70.8, "thickness": 8.9,
+        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 55,
+        "screen_size": 6.2, "weight": 187, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1761645446921-27d641efa0b5?w=400"
+    },
+    {
+        "brand": "Google", "model": "Pixel 8 Pro", "display_name": "Google Pixel 8 Pro",
+        "height": 162.6, "width": 76.5, "thickness": 8.8,
+        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 55,
+        "screen_size": 6.7, "weight": 213, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1761645446921-27d641efa0b5?w=400"
+    },
+    # OnePlus
+    {
+        "brand": "OnePlus", "model": "Nord 2", "display_name": "OnePlus Nord 2",
+        "height": 158.9, "width": 73.2, "thickness": 8.25,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.43, "weight": 189, "year": 2021,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "OnePlus", "model": "Nord 3", "display_name": "OnePlus Nord 3",
+        "height": 161.2, "width": 73.3, "thickness": 8.2,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.74, "weight": 193, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "OnePlus", "model": "11", "display_name": "OnePlus 11",
+        "height": 163.1, "width": 74.1, "thickness": 8.53,
+        "camera_x": 25, "camera_y": 15, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.7, "weight": 205, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "OnePlus", "model": "12", "display_name": "OnePlus 12",
+        "height": 164.3, "width": 75.8, "thickness": 9.15,
+        "camera_x": 25, "camera_y": 15, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.82, "weight": 220, "year": 2024,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # POCO
     {
         "brand": "POCO", "model": "X3 Pro", "display_name": "POCO X3 Pro",
         "height": 165.3, "width": 76.8, "thickness": 9.4,
         "camera_x": 50, "camera_y": 15, "camera_layout": "square", "num_cameras": 4,
         "power_button_y": 40, "volume_button_y": 35,
-        "screen_size": 6.67, "weight": 215, "year": 2021
+        "screen_size": 6.67, "weight": 215, "year": 2021,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
     },
     {
         "brand": "POCO", "model": "F5", "display_name": "POCO F5",
         "height": 161.1, "width": 75.0, "thickness": 7.9,
         "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
         "power_button_y": 42, "volume_button_y": 38,
-        "screen_size": 6.67, "weight": 181, "year": 2023
+        "screen_size": 6.67, "weight": 181, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
     },
+    {
+        "brand": "POCO", "model": "X6 Pro", "display_name": "POCO X6 Pro",
+        "height": 160.45, "width": 74.34, "thickness": 8.25,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 42, "volume_button_y": 38,
+        "screen_size": 6.67, "weight": 186, "year": 2024,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Realme
     {
         "brand": "Realme", "model": "GT 2 Pro", "display_name": "Realme GT 2 Pro",
         "height": 163.2, "width": 74.7, "thickness": 8.18,
         "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
         "power_button_y": 45, "volume_button_y": 40,
-        "screen_size": 6.7, "weight": 189, "year": 2022
+        "screen_size": 6.7, "weight": 189, "year": 2022,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
     },
+    {
+        "brand": "Realme", "model": "11 Pro+", "display_name": "Realme 11 Pro+",
+        "height": 161.6, "width": 73.9, "thickness": 8.2,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.7, "weight": 189, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Motorola
     {
         "brand": "Motorola", "model": "Edge 40", "display_name": "Motorola Edge 40",
         "height": 158.43, "width": 72.0, "thickness": 7.49,
         "camera_x": 50, "camera_y": 12, "camera_layout": "circular", "num_cameras": 2,
         "power_button_y": 45, "volume_button_y": 40,
-        "screen_size": 6.55, "weight": 167, "year": 2023
+        "screen_size": 6.55, "weight": 167, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "Motorola", "model": "Edge 40 Pro", "display_name": "Motorola Edge 40 Pro",
+        "height": 161.2, "width": 74.0, "thickness": 8.6,
+        "camera_x": 50, "camera_y": 12, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.67, "weight": 199, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Nothing
+    {
+        "brand": "Nothing", "model": "Phone 1", "display_name": "Nothing Phone 1",
+        "height": 159.2, "width": 75.8, "thickness": 8.3,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "vertical", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.55, "weight": 193, "year": 2022,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "Nothing", "model": "Phone 2", "display_name": "Nothing Phone 2",
+        "height": 162.1, "width": 76.4, "thickness": 8.6,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "vertical", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.7, "weight": 201, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Huawei
+    {
+        "brand": "Huawei", "model": "P60 Pro", "display_name": "Huawei P60 Pro",
+        "height": 161.0, "width": 74.5, "thickness": 8.3,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.67, "weight": 200, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "Huawei", "model": "Mate 60 Pro", "display_name": "Huawei Mate 60 Pro",
+        "height": 162.6, "width": 76.1, "thickness": 8.1,
+        "camera_x": 50, "camera_y": 12, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.82, "weight": 225, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Oppo
+    {
+        "brand": "Oppo", "model": "Find X6 Pro", "display_name": "Oppo Find X6 Pro",
+        "height": 164.8, "width": 76.2, "thickness": 9.1,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.82, "weight": 216, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "Oppo", "model": "Reno 10 Pro+", "display_name": "Oppo Reno 10 Pro+",
+        "height": 162.0, "width": 74.2, "thickness": 8.3,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.74, "weight": 194, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Vivo
+    {
+        "brand": "Vivo", "model": "X100 Pro", "display_name": "Vivo X100 Pro",
+        "height": 164.1, "width": 75.3, "thickness": 8.9,
+        "camera_x": 50, "camera_y": 12, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.78, "weight": 225, "year": 2024,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Sony
+    {
+        "brand": "Sony", "model": "Xperia 1 V", "display_name": "Sony Xperia 1 V",
+        "height": 165.0, "width": 71.0, "thickness": 8.3,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 35,
+        "screen_size": 6.5, "weight": 187, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    # Asus
+    {
+        "brand": "Asus", "model": "ROG Phone 7", "display_name": "Asus ROG Phone 7",
+        "height": 173.0, "width": 77.0, "thickness": 10.3,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.78, "weight": 239, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
+    },
+    {
+        "brand": "Asus", "model": "Zenfone 10", "display_name": "Asus Zenfone 10",
+        "height": 146.5, "width": 68.1, "thickness": 9.4,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 5.92, "weight": 172, "year": 2023,
+        "image_url": "https://images.unsplash.com/photo-1767978139637-fe09cbcd13fc?w=400"
     },
     {
         "brand": "Nothing", "model": "Phone 2", "display_name": "Nothing Phone 2",
