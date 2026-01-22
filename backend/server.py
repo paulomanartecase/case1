@@ -696,6 +696,133 @@ async def delete_phone(phone_id: str):
         raise HTTPException(status_code=404, detail="Phone not found")
     return {"message": "Phone deleted successfully"}
 
+# GSMArena Integration Models
+class GSMSearchResult(BaseModel):
+    name: str
+    url: str
+    image: Optional[str] = None
+
+class GSMImportResult(BaseModel):
+    success: bool
+    message: str
+    phones_added: int
+    phones_failed: int
+
+# GSMArena Endpoints
+@api_router.get("/gsmarena/search", response_model=List[GSMSearchResult])
+async def gsm_search(q: str = Query(..., min_length=2, description="Search query")):
+    """Search phones on GSMArena"""
+    loop = asyncio.get_event_loop()
+    results = await loop.run_in_executor(executor, search_phones, q)
+    return results
+
+@api_router.post("/gsmarena/import")
+async def gsm_import_phone(url: str = Query(..., description="GSMArena phone URL")):
+    """Import a single phone from GSMArena URL"""
+    loop = asyncio.get_event_loop()
+    
+    # Fetch specs from GSMArena
+    specs = await loop.run_in_executor(executor, get_phone_specs, url)
+    
+    if not specs:
+        raise HTTPException(status_code=400, detail="Could not fetch phone specifications")
+    
+    # Extract brand from name
+    name = specs.get('name', '')
+    brand = name.split()[0] if name else 'Unknown'
+    
+    # Convert to our format
+    converted = convert_gsm_to_phone_specs(specs, brand)
+    
+    if not converted:
+        raise HTTPException(status_code=400, detail="Could not parse phone specifications")
+    
+    # Check if phone already exists
+    existing = await db.phones.find_one({
+        "display_name": {"$regex": f"^{converted['display_name']}$", "$options": "i"}
+    })
+    
+    if existing:
+        raise HTTPException(status_code=409, detail="Phone already exists in database")
+    
+    # Add to database
+    converted["id"] = str(uuid.uuid4())
+    await db.phones.insert_one(converted)
+    
+    return {"success": True, "phone": converted}
+
+@api_router.post("/gsmarena/import-brand", response_model=GSMImportResult)
+async def gsm_import_brand(
+    brand: str = Query(..., description="Brand name"),
+    limit: int = Query(10, ge=1, le=20, description="Max phones to import")
+):
+    """Import multiple phones from a brand via GSMArena"""
+    loop = asyncio.get_event_loop()
+    
+    # Get brand phones list
+    phones = await loop.run_in_executor(executor, get_brand_phones, brand, limit)
+    
+    if not phones:
+        raise HTTPException(status_code=404, detail=f"No phones found for brand: {brand}")
+    
+    added = 0
+    failed = 0
+    
+    for phone in phones:
+        try:
+            # Check if already exists
+            existing = await db.phones.find_one({
+                "display_name": {"$regex": f"^{phone['name']}$", "$options": "i"}
+            })
+            
+            if existing:
+                failed += 1
+                continue
+            
+            # Fetch detailed specs
+            specs = await loop.run_in_executor(executor, get_phone_specs, phone['url'])
+            
+            if not specs:
+                failed += 1
+                continue
+            
+            # Convert
+            converted = convert_gsm_to_phone_specs(specs, brand)
+            
+            if not converted:
+                failed += 1
+                continue
+            
+            # Add to database
+            converted["id"] = str(uuid.uuid4())
+            await db.phones.insert_one(converted)
+            added += 1
+            
+            # Small delay to be respectful
+            await asyncio.sleep(0.3)
+            
+        except Exception as e:
+            logger.error(f"Error importing phone {phone.get('name')}: {e}")
+            failed += 1
+    
+    return {
+        "success": True,
+        "message": f"Imported {added} phones from {brand}",
+        "phones_added": added,
+        "phones_failed": failed
+    }
+
+@api_router.get("/gsmarena/brands")
+async def gsm_available_brands():
+    """Get list of brands available for import from GSMArena"""
+    return {
+        "brands": [
+            "Apple", "Samsung", "Xiaomi", "Google", "OnePlus", 
+            "Huawei", "Oppo", "Vivo", "Realme", "Motorola", 
+            "Sony", "Asus", "Nothing", "POCO"
+        ]
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
