@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Query
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,10 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import math
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,46 +25,359 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# Phone Models
+class PhoneSpecs(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    brand: str
+    model: str
+    display_name: str
+    # Dimensions in mm
+    height: float
+    width: float
+    thickness: float
+    # Camera position (0-100 scale for position on back)
+    camera_x: float  # horizontal position from left
+    camera_y: float  # vertical position from top
+    camera_layout: str  # "vertical", "horizontal", "square", "circular"
+    num_cameras: int
+    # Button positions (0-100 scale)
+    power_button_y: float  # position from top on right side
+    volume_button_y: float  # position from top on left side
+    # Additional specs
+    screen_size: float
+    weight: float
+    image_url: Optional[str] = None
+    year: int
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class PhoneCreate(BaseModel):
+    brand: str
+    model: str
+    display_name: str
+    height: float
+    width: float
+    thickness: float
+    camera_x: float
+    camera_y: float
+    camera_layout: str
+    num_cameras: int
+    power_button_y: float
+    volume_button_y: float
+    screen_size: float
+    weight: float
+    image_url: Optional[str] = None
+    year: int
 
-# Add your routes to the router instead of directly to app
+class PhoneSimilarity(BaseModel):
+    phone: PhoneSpecs
+    score: float
+    dimension_score: float
+    camera_score: float
+    button_score: float
+
+class ComparisonResult(BaseModel):
+    reference_phone: PhoneSpecs
+    similar_phones: List[PhoneSimilarity]
+
+# Similarity calculation functions
+def calculate_dimension_similarity(phone1: dict, phone2: dict) -> float:
+    """Calculate similarity based on dimensions (height, width, thickness)"""
+    height_diff = abs(phone1['height'] - phone2['height']) / phone1['height']
+    width_diff = abs(phone1['width'] - phone2['width']) / phone1['width']
+    thickness_diff = abs(phone1['thickness'] - phone2['thickness']) / phone1['thickness']
+    
+    # Average percentage difference, inverted to similarity
+    avg_diff = (height_diff + width_diff + thickness_diff) / 3
+    similarity = max(0, 1 - avg_diff * 5)  # Scale factor for sensitivity
+    return round(similarity * 10, 1)
+
+def calculate_camera_similarity(phone1: dict, phone2: dict) -> float:
+    """Calculate similarity based on camera position and layout"""
+    # Position similarity
+    x_diff = abs(phone1['camera_x'] - phone2['camera_x']) / 100
+    y_diff = abs(phone1['camera_y'] - phone2['camera_y']) / 100
+    position_sim = 1 - math.sqrt(x_diff**2 + y_diff**2)
+    
+    # Layout similarity
+    layout_sim = 1.0 if phone1['camera_layout'] == phone2['camera_layout'] else 0.5
+    
+    # Number of cameras
+    cam_diff = abs(phone1['num_cameras'] - phone2['num_cameras'])
+    cam_sim = max(0, 1 - cam_diff * 0.2)
+    
+    total_sim = (position_sim * 0.5 + layout_sim * 0.3 + cam_sim * 0.2)
+    return round(total_sim * 10, 1)
+
+def calculate_button_similarity(phone1: dict, phone2: dict) -> float:
+    """Calculate similarity based on button positions"""
+    power_diff = abs(phone1['power_button_y'] - phone2['power_button_y']) / 100
+    volume_diff = abs(phone1['volume_button_y'] - phone2['volume_button_y']) / 100
+    
+    avg_diff = (power_diff + volume_diff) / 2
+    similarity = max(0, 1 - avg_diff * 3)
+    return round(similarity * 10, 1)
+
+def calculate_total_similarity(phone1: dict, phone2: dict) -> dict:
+    """Calculate overall similarity score"""
+    dim_score = calculate_dimension_similarity(phone1, phone2)
+    cam_score = calculate_camera_similarity(phone1, phone2)
+    btn_score = calculate_button_similarity(phone1, phone2)
+    
+    # Weighted average (dimensions most important for case compatibility)
+    total = (dim_score * 0.5 + cam_score * 0.3 + btn_score * 0.2)
+    
+    return {
+        "total": round(total, 1),
+        "dimension": dim_score,
+        "camera": cam_score,
+        "button": btn_score
+    }
+
+# Sample phone database
+SAMPLE_PHONES = [
+    {
+        "brand": "Xiaomi", "model": "Redmi Note 9S", "display_name": "Xiaomi Redmi Note 9S",
+        "height": 165.75, "width": 76.68, "thickness": 8.8,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "square", "num_cameras": 4,
+        "power_button_y": 40, "volume_button_y": 35,
+        "screen_size": 6.67, "weight": 209, "year": 2020
+    },
+    {
+        "brand": "Xiaomi", "model": "Redmi Note 10 Pro", "display_name": "Xiaomi Redmi Note 10 Pro",
+        "height": 164.0, "width": 76.5, "thickness": 8.1,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 4,
+        "power_button_y": 42, "volume_button_y": 38,
+        "screen_size": 6.67, "weight": 193, "year": 2021
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy A52", "display_name": "Samsung Galaxy A52",
+        "height": 159.9, "width": 75.1, "thickness": 8.4,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 4,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.5, "weight": 189, "year": 2021
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy S21", "display_name": "Samsung Galaxy S21",
+        "height": 151.7, "width": 71.2, "thickness": 7.9,
+        "camera_x": 15, "camera_y": 8, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 48, "volume_button_y": 42,
+        "screen_size": 6.2, "weight": 169, "year": 2021
+    },
+    {
+        "brand": "Samsung", "model": "Galaxy S24", "display_name": "Samsung Galaxy S24",
+        "height": 147.0, "width": 70.6, "thickness": 7.6,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.2, "weight": 167, "year": 2024
+    },
+    {
+        "brand": "Apple", "model": "iPhone 14", "display_name": "Apple iPhone 14",
+        "height": 146.7, "width": 71.5, "thickness": 7.8,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 2,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.1, "weight": 172, "year": 2022
+    },
+    {
+        "brand": "Apple", "model": "iPhone 15 Pro", "display_name": "Apple iPhone 15 Pro",
+        "height": 146.6, "width": 70.6, "thickness": 8.25,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "square", "num_cameras": 3,
+        "power_button_y": 50, "volume_button_y": 45,
+        "screen_size": 6.1, "weight": 187, "year": 2023
+    },
+    {
+        "brand": "OnePlus", "model": "Nord 2", "display_name": "OnePlus Nord 2",
+        "height": 158.9, "width": 73.2, "thickness": 8.25,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.43, "weight": 189, "year": 2021
+    },
+    {
+        "brand": "Google", "model": "Pixel 7", "display_name": "Google Pixel 7",
+        "height": 155.6, "width": 73.2, "thickness": 8.7,
+        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 55,
+        "screen_size": 6.3, "weight": 197, "year": 2022
+    },
+    {
+        "brand": "Google", "model": "Pixel 8 Pro", "display_name": "Google Pixel 8 Pro",
+        "height": 162.6, "width": 76.5, "thickness": 8.8,
+        "camera_x": 50, "camera_y": 8, "camera_layout": "horizontal", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 55,
+        "screen_size": 6.7, "weight": 213, "year": 2023
+    },
+    {
+        "brand": "Xiaomi", "model": "13", "display_name": "Xiaomi 13",
+        "height": 152.8, "width": 71.5, "thickness": 7.98,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "square", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 38,
+        "screen_size": 6.36, "weight": 189, "year": 2023
+    },
+    {
+        "brand": "Xiaomi", "model": "14", "display_name": "Xiaomi 14",
+        "height": 152.8, "width": 71.5, "thickness": 8.2,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "square", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 38,
+        "screen_size": 6.36, "weight": 193, "year": 2024
+    },
+    {
+        "brand": "POCO", "model": "X3 Pro", "display_name": "POCO X3 Pro",
+        "height": 165.3, "width": 76.8, "thickness": 9.4,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "square", "num_cameras": 4,
+        "power_button_y": 40, "volume_button_y": 35,
+        "screen_size": 6.67, "weight": 215, "year": 2021
+    },
+    {
+        "brand": "POCO", "model": "F5", "display_name": "POCO F5",
+        "height": 161.1, "width": 75.0, "thickness": 7.9,
+        "camera_x": 25, "camera_y": 12, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 42, "volume_button_y": 38,
+        "screen_size": 6.67, "weight": 181, "year": 2023
+    },
+    {
+        "brand": "Realme", "model": "GT 2 Pro", "display_name": "Realme GT 2 Pro",
+        "height": 163.2, "width": 74.7, "thickness": 8.18,
+        "camera_x": 25, "camera_y": 10, "camera_layout": "vertical", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.7, "weight": 189, "year": 2022
+    },
+    {
+        "brand": "Motorola", "model": "Edge 40", "display_name": "Motorola Edge 40",
+        "height": 158.43, "width": 72.0, "thickness": 7.49,
+        "camera_x": 50, "camera_y": 12, "camera_layout": "circular", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.55, "weight": 167, "year": 2023
+    },
+    {
+        "brand": "Nothing", "model": "Phone 2", "display_name": "Nothing Phone 2",
+        "height": 162.1, "width": 76.4, "thickness": 8.6,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "vertical", "num_cameras": 2,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.7, "weight": 201, "year": 2023
+    },
+    {
+        "brand": "Huawei", "model": "P60 Pro", "display_name": "Huawei P60 Pro",
+        "height": 161.0, "width": 74.5, "thickness": 8.3,
+        "camera_x": 50, "camera_y": 15, "camera_layout": "circular", "num_cameras": 3,
+        "power_button_y": 45, "volume_button_y": 40,
+        "screen_size": 6.67, "weight": 200, "year": 2023
+    }
+]
+
+# API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "PhoneCompare API v1.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+@api_router.get("/phones", response_model=List[PhoneSpecs])
+async def get_all_phones(
+    brand: Optional[str] = Query(None, description="Filter by brand"),
+    search: Optional[str] = Query(None, description="Search by model name")
+):
+    """Get all phones with optional filters"""
+    phones = await db.phones.find({}, {"_id": 0}).to_list(1000)
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    # If database is empty, populate with sample data
+    if not phones:
+        for phone in SAMPLE_PHONES:
+            phone_doc = {**phone, "id": str(uuid.uuid4())}
+            await db.phones.insert_one(phone_doc)
+        phones = await db.phones.find({}, {"_id": 0}).to_list(1000)
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    # Apply filters
+    if brand:
+        phones = [p for p in phones if p['brand'].lower() == brand.lower()]
+    
+    if search:
+        search_lower = search.lower()
+        phones = [p for p in phones if 
+                  search_lower in p['display_name'].lower() or 
+                  search_lower in p['model'].lower() or
+                  search_lower in p['brand'].lower()]
+    
+    return phones
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.get("/phones/{phone_id}", response_model=PhoneSpecs)
+async def get_phone(phone_id: str):
+    """Get a specific phone by ID"""
+    phone = await db.phones.find_one({"id": phone_id}, {"_id": 0})
+    if not phone:
+        raise HTTPException(status_code=404, detail="Phone not found")
+    return phone
+
+@api_router.get("/brands", response_model=List[str])
+async def get_brands():
+    """Get all unique phone brands"""
+    phones = await db.phones.find({}, {"_id": 0, "brand": 1}).to_list(1000)
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    # If database is empty, populate with sample data
+    if not phones:
+        for phone in SAMPLE_PHONES:
+            phone_doc = {**phone, "id": str(uuid.uuid4())}
+            await db.phones.insert_one(phone_doc)
+        phones = await db.phones.find({}, {"_id": 0, "brand": 1}).to_list(1000)
     
-    return status_checks
+    brands = list(set(p['brand'] for p in phones))
+    return sorted(brands)
+
+@api_router.get("/compare/{phone_id}", response_model=ComparisonResult)
+async def compare_phone(
+    phone_id: str,
+    brand: Optional[str] = Query(None, description="Filter by brand"),
+    limit: int = Query(10, description="Number of results")
+):
+    """Compare a phone with all others and get similarity scores"""
+    # Get reference phone
+    ref_phone = await db.phones.find_one({"id": phone_id}, {"_id": 0})
+    if not ref_phone:
+        raise HTTPException(status_code=404, detail="Reference phone not found")
+    
+    # Get all other phones
+    all_phones = await db.phones.find({"id": {"$ne": phone_id}}, {"_id": 0}).to_list(1000)
+    
+    # Apply brand filter
+    if brand:
+        all_phones = [p for p in all_phones if p['brand'].lower() == brand.lower()]
+    
+    # Calculate similarities
+    similarities = []
+    for phone in all_phones:
+        scores = calculate_total_similarity(ref_phone, phone)
+        similarities.append({
+            "phone": phone,
+            "score": scores["total"],
+            "dimension_score": scores["dimension"],
+            "camera_score": scores["camera"],
+            "button_score": scores["button"]
+        })
+    
+    # Sort by total score descending
+    similarities.sort(key=lambda x: x["score"], reverse=True)
+    
+    # Limit results
+    similarities = similarities[:limit]
+    
+    return {
+        "reference_phone": ref_phone,
+        "similar_phones": similarities
+    }
+
+@api_router.post("/phones", response_model=PhoneSpecs)
+async def create_phone(phone: PhoneCreate):
+    """Add a new phone to the database"""
+    phone_dict = phone.model_dump()
+    phone_dict["id"] = str(uuid.uuid4())
+    
+    await db.phones.insert_one(phone_dict)
+    return phone_dict
+
+@api_router.delete("/phones/{phone_id}")
+async def delete_phone(phone_id: str):
+    """Delete a phone from the database"""
+    result = await db.phones.delete_one({"id": phone_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Phone not found")
+    return {"message": "Phone deleted successfully"}
 
 # Include the router in the main app
 app.include_router(api_router)
