@@ -581,10 +581,11 @@ def get_brand_phones(brand: str, limit: int = 10) -> List[Dict]:
         return []
     
     try:
-        response = requests.get(url, headers=HEADERS, timeout=10)
-        response.raise_for_status()
+        html = cached_request(url)
+        if not html:
+            return []
         
-        soup = BeautifulSoup(response.text, 'html.parser')
+        soup = BeautifulSoup(html, 'html.parser')
         phones = []
         
         makers = soup.find_all('div', class_='makers')
