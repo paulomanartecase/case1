@@ -1,0 +1,114 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "PhoneCompare AI",
+      "archetype": "Swiss & High-Contrast (Tech Variant)",
+      "vibe": "Precision, Authority, Modernity",
+      "theme_mode": "dark"
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Chivo, sans-serif",
+        "body": "Manrope, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-5xl md:text-7xl font-black tracking-tighter leading-none",
+        "h2": "text-3xl md:text-5xl font-bold tracking-tight",
+        "h3": "text-2xl md:text-3xl font-semibold tracking-tight",
+        "body_lg": "text-lg md:text-xl font-medium leading-relaxed",
+        "body_base": "text-base font-normal leading-relaxed",
+        "caption": "text-sm font-medium tracking-wide uppercase text-muted-foreground"
+      },
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Chivo:wght@300;400;700;900&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      ]
+    },
+    "colors": {
+      "palette": {
+        "background": "#0A0A0A",
+        "surface": "#121212",
+        "surface_highlight": "#1E1E1E",
+        "border": "#27272A",
+        "primary": "#3B82F6",
+        "primary_foreground": "#FFFFFF",
+        "secondary": "#8B5CF6",
+        "accent": "#10B981",
+        "text_main": "#F3F4F6",
+        "text_muted": "#9CA3AF",
+        "score_high": "#10B981",
+        "score_medium": "#F59E0B",
+        "score_low": "#EF4444"
+      },
+      "gradients": {
+        "hero_glow": "radial-gradient(circle at center, rgba(59, 130, 246, 0.15) 0%, rgba(10, 10, 10, 0) 70%)",
+        "card_hover": "linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%)"
+      }
+    },
+    "spacing": {
+      "container_padding": "p-6 md:p-12 lg:p-24",
+      "section_gap": "gap-12 md:gap-24",
+      "element_gap": "gap-4 md:gap-6"
+    },
+    "borders": {
+      "radius": {
+        "sm": "rounded-sm",
+        "md": "rounded-md",
+        "lg": "rounded-lg",
+        "xl": "rounded-xl",
+        "full": "rounded-full"
+      },
+      "width": "border",
+      "style": "border-border"
+    },
+    "shadows": {
+      "card": "0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.3)",
+      "glow": "0 0 20px rgba(59, 130, 246, 0.3)"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 rounded-full font-bold transition-all hover:scale-105 hover:shadow-[0_0_20px_rgba(59,130,246,0.5)]",
+      "secondary": "bg-surface border border-border text-text_main hover:bg-surface_highlight h-12 px-6 rounded-full font-medium transition-colors",
+      "ghost": "text-text_muted hover:text-text_main hover:bg-white/5 h-10 px-4 rounded-md transition-colors"
+    },
+    "cards": {
+      "base": "bg-surface border border-border rounded-xl overflow-hidden transition-all duration-300 hover:border-primary/50 hover:shadow-glow group relative",
+      "content_padding": "p-6"
+    },
+    "inputs": {
+      "search": "bg-surface_highlight border-border text-lg h-14 px-6 rounded-full focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all placeholder:text-text_muted/50 w-full"
+    },
+    "badges": {
+      "score": "inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-bold tracking-wide"
+    }
+  },
+  "layout_strategies": {
+    "grid_system": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6",
+    "bento_grid": "grid grid-cols-1 md:grid-cols-4 gap-4 auto-rows-[minmax(180px,auto)]",
+    "comparison_view": "grid grid-cols-2 gap-8 relative"
+  },
+  "assets": {
+    "images": {
+      "hero_placeholder": "https://images.unsplash.com/photo-1695822958645-b2b058159215?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "iphone_15": "https://images.unsplash.com/photo-1695822958645-b2b058159215?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "samsung_s24": "https://images.unsplash.com/photo-1705585174953-9b2aa8afc174?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "xiaomi_note": "https://images.unsplash.com/photo-1619410766515-6263877c7bfe?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "generic_phone": "https://images.pexels.com/photos/14199143/pexels-photo-14199143.png"
+    },
+    "icons": "lucide-react"
+  },
+  "universal_guidelines": [
+    "Use Dark Mode by default. The interface should feel like a premium tech tool.",
+    "Typography is key. Use 'Chivo' for all headings to give a modern, slightly aggressive tech feel.",
+    "Use 'Manrope' for body text for maximum legibility of technical data.",
+    "Similarity Scores (1-10) must be the visual anchor of the result cards. Use color coding: 8-10 (Green), 5-7 (Yellow), 1-4 (Red).",
+    "Do not use gradients for backgrounds. Use solid #0A0A0A with subtle radial glows for depth.",
+    "Inputs and Search bars should be large and prominent (height 56px+).",
+    "Use 'lucide-react' for icons. Keep them thin (stroke-width={1.5}) for elegance.",
+    "All interactive elements must have a `data-testid` attribute.",
+    "Ensure high contrast for text. Muted text should not be lower than #6B7280.",
+    "For the comparison view, use a 'sticky' header for the phone names so users don't lose context while scrolling specs."
+  ],
+  "instructions_to_main_agent": "Implement the design using the provided JSON guidelines. Focus on the 'Search' experience first. The search bar should be the hero of the homepage. The results page should be a clean grid of cards. The comparison modal/page should be detailed but easy to scan. Use the provided image URLs for placeholders."
+}
