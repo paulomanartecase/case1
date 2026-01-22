@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { API } from "@/App";
+import PhoneSilhouette from "@/components/PhoneSilhouette";
 
 // Score badge component
 const ScoreBadge = ({ score }) => {
