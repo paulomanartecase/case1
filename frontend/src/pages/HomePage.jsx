@@ -1,0 +1,264 @@
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { Search, Smartphone, Ruler, Camera, CircleDot } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "sonner";
+import { API } from "@/App";
+
+export default function HomePage() {
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [phones, setPhones] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [selectedBrand, setSelectedBrand] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [searchResults, setSearchResults] = useState([]);
+
+  const fetchPhones = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = {};
+      if (selectedBrand) params.brand = selectedBrand;
+      if (searchQuery) params.search = searchQuery;
+      
+      const response = await axios.get(`${API}/phones`, { params });
+      setPhones(response.data);
+      setSearchResults(response.data);
+    } catch (error) {
+      console.error("Error fetching phones:", error);
+      toast.error("Erro ao carregar telemóveis");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedBrand, searchQuery]);
+
+  const fetchBrands = async () => {
+    try {
+      const response = await axios.get(`${API}/brands`);
+      setBrands(response.data);
+    } catch (error) {
+      console.error("Error fetching brands:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchBrands();
+    fetchPhones();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchPhones();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, selectedBrand, fetchPhones]);
+
+  const handlePhoneSelect = (phoneId) => {
+    navigate(`/results/${phoneId}`);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] relative overflow-hidden">
+      {/* Hero Glow Background */}
+      <div className="absolute inset-0 hero-glow pointer-events-none" />
+      
+      {/* Header */}
+      <header className="relative z-10 pt-8 pb-4 px-6 md:px-12">
+        <div className="max-w-6xl mx-auto flex items-center gap-3">
+          <Smartphone className="w-8 h-8 text-blue-500" strokeWidth={1.5} />
+          <h1 className="text-2xl font-black tracking-tight text-white" style={{ fontFamily: 'Chivo, sans-serif' }}>
+            PhoneCompare
+          </h1>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="relative z-10 px-6 md:px-12 pt-12 md:pt-24 pb-12">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          <h2 
+            className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-none text-white"
+            style={{ fontFamily: 'Chivo, sans-serif' }}
+            data-testid="hero-title"
+          >
+            Encontre telemóveis com
+            <span className="text-blue-500"> medidas similares</span>
+          </h2>
+          
+          <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
+            Pesquise o seu telemóvel e descubra quais modelos têm dimensões, 
+            posição de câmeras e botões semelhantes.
+          </p>
+
+          {/* Search Bar */}
+          <div className="relative max-w-2xl mx-auto mt-8">
+            <div className="relative">
+              <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" strokeWidth={1.5} />
+              <Input
+                type="text"
+                placeholder="Pesquisar telemóvel (ex: iPhone 14, Galaxy S24...)"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-14 pl-14 pr-6 rounded-full bg-[#1E1E1E] border-[#27272A] text-lg text-white placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all search-input"
+                data-testid="search-input"
+              />
+            </div>
+          </div>
+
+          {/* Brand Filters */}
+          <div className="flex flex-wrap justify-center gap-2 mt-6">
+            <Button
+              variant={selectedBrand === null ? "default" : "outline"}
+              size="sm"
+              onClick={() => setSelectedBrand(null)}
+              className={`rounded-full px-4 transition-all brand-pill ${
+                selectedBrand === null 
+                  ? "bg-blue-500 text-white hover:bg-blue-600" 
+                  : "bg-[#1E1E1E] border-[#27272A] text-gray-300 hover:bg-[#27272A] hover:text-white"
+              }`}
+              data-testid="filter-all"
+            >
+              Todas
+            </Button>
+            {brands.map((brand) => (
+              <Button
+                key={brand}
+                variant={selectedBrand === brand ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedBrand(brand)}
+                className={`rounded-full px-4 transition-all brand-pill ${
+                  selectedBrand === brand 
+                    ? "bg-blue-500 text-white hover:bg-blue-600" 
+                    : "bg-[#1E1E1E] border-[#27272A] text-gray-300 hover:bg-[#27272A] hover:text-white"
+                }`}
+                data-testid={`filter-${brand.toLowerCase()}`}
+              >
+                {brand}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Phone Grid */}
+        <div className="max-w-6xl mx-auto mt-16">
+          <h3 
+            className="text-xl font-bold text-white mb-6 tracking-tight"
+            style={{ fontFamily: 'Chivo, sans-serif' }}
+          >
+            {searchQuery ? `Resultados para "${searchQuery}"` : "Telemóveis disponíveis"}
+            <span className="text-gray-500 font-normal ml-2">({searchResults.length})</span>
+          </h3>
+
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {[...Array(8)].map((_, i) => (
+                <div key={i} className="h-48 rounded-xl skeleton" />
+              ))}
+            </div>
+          ) : searchResults.length === 0 ? (
+            <div className="text-center py-16">
+              <Smartphone className="w-16 h-16 text-gray-600 mx-auto mb-4" strokeWidth={1} />
+              <p className="text-gray-500 text-lg">Nenhum telemóvel encontrado</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {searchResults.map((phone, index) => (
+                <Card
+                  key={phone.id}
+                  className="bg-[#121212] border-[#27272A] hover:border-blue-500/50 transition-all duration-300 cursor-pointer phone-card card-glow group"
+                  onClick={() => handlePhoneSelect(phone.id)}
+                  style={{ animationDelay: `${index * 50}ms` }}
+                  data-testid={`phone-card-${phone.id}`}
+                >
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <Badge 
+                          variant="outline" 
+                          className="bg-[#1E1E1E] border-[#27272A] text-gray-400 text-xs mb-2"
+                        >
+                          {phone.brand}
+                        </Badge>
+                        <h4 className="text-white font-semibold text-base group-hover:text-blue-400 transition-colors">
+                          {phone.model}
+                        </h4>
+                      </div>
+                      <div className="w-10 h-16 phone-placeholder flex items-center justify-center">
+                        <Smartphone className="w-5 h-5 text-gray-600" strokeWidth={1} />
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2 mt-4">
+                      <div className="flex items-center gap-2 text-sm text-gray-400">
+                        <Ruler className="w-4 h-4 text-gray-500" strokeWidth={1.5} />
+                        <span>{phone.height} × {phone.width} × {phone.thickness} mm</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-gray-400">
+                        <Camera className="w-4 h-4 text-gray-500" strokeWidth={1.5} />
+                        <span>{phone.num_cameras} câmeras • {phone.camera_layout}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-gray-400">
+                        <CircleDot className="w-4 h-4 text-gray-500" strokeWidth={1.5} />
+                        <span>{phone.screen_size}" • {phone.weight}g</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-[#27272A]">
+                      <span className="text-xs text-blue-400 group-hover:text-blue-300 transition-colors">
+                        Clique para comparar →
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Features Section */}
+        <div className="max-w-4xl mx-auto mt-24 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="text-center p-6">
+            <div className="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-4">
+              <Ruler className="w-6 h-6 text-blue-500" strokeWidth={1.5} />
+            </div>
+            <h4 className="text-white font-semibold mb-2">Dimensões</h4>
+            <p className="text-gray-500 text-sm">
+              Compare altura, largura e espessura entre modelos
+            </p>
+          </div>
+          <div className="text-center p-6">
+            <div className="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-4">
+              <Camera className="w-6 h-6 text-purple-500" strokeWidth={1.5} />
+            </div>
+            <h4 className="text-white font-semibold mb-2">Posição das Câmeras</h4>
+            <p className="text-gray-500 text-sm">
+              Veja se as câmeras estão na mesma posição
+            </p>
+          </div>
+          <div className="text-center p-6">
+            <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
+              <CircleDot className="w-6 h-6 text-emerald-500" strokeWidth={1.5} />
+            </div>
+            <h4 className="text-white font-semibold mb-2">Botões</h4>
+            <p className="text-gray-500 text-sm">
+              Compare a localização dos botões físicos
+            </p>
+          </div>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="relative z-10 py-8 px-6 border-t border-[#1E1E1E]">
+        <div className="max-w-6xl mx-auto text-center">
+          <p className="text-gray-600 text-sm">
+            PhoneCompare © 2024 • Encontre o telemóvel perfeito
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}

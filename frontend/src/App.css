@@ -1,34 +1,96 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* App specific styles */
+
+.phone-card {
+    transition: all 0.3s ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.phone-card:hover {
+    transform: translateY(-4px);
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
+.score-badge {
+    font-family: 'Chivo', sans-serif;
+    font-weight: 700;
+}
+
+/* Phone silhouette placeholder */
+.phone-placeholder {
+    background: linear-gradient(135deg, #1E1E1E 0%, #121212 100%);
+    border-radius: 24px;
+    position: relative;
+    overflow: hidden;
+}
+
+.phone-placeholder::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 4px;
+    background: #27272A;
+    border-radius: 2px;
+}
+
+/* Comparison bar */
+.comparison-bar {
+    height: 8px;
+    border-radius: 4px;
+    background: #1E1E1E;
+    overflow: hidden;
+}
+
+.comparison-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease-out;
+}
+
+/* Brand pill */
+.brand-pill {
+    transition: all 0.2s ease;
+}
+
+.brand-pill:hover {
+    transform: scale(1.05);
+}
+
+.brand-pill.active {
+    background: hsl(var(--primary));
     color: white;
 }
 
-.App-link {
-    color: #61dafb;
+/* Specs grid */
+.specs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+/* Loading skeleton */
+.skeleton {
+    background: linear-gradient(90deg, #1E1E1E 25%, #27272A 50%, #1E1E1E 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+}
+
+@keyframes skeleton-loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Modal overlay */
+.modal-overlay {
+    backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, 0.8);
+}
+
+/* Sticky header in comparison */
+.sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(10, 10, 10, 0.95);
+    backdrop-filter: blur(10px);
 }
