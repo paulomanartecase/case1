@@ -163,13 +163,13 @@ export default function HomePage() {
             style={{ fontFamily: 'Chivo, sans-serif' }}
             data-testid="hero-title"
           >
-            Encontre telemóveis com
-            <span className="text-blue-500"> medidas similares</span>
+            Encontre capas
+            <span className="text-blue-500"> compatíveis</span>
           </h2>
           
           <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
-            Pesquise o seu telemóvel e descubra quais modelos têm dimensões, 
-            posição de câmeras e botões semelhantes.
+            O cliente quer uma capa para um telemóvel que não tem em stock? 
+            Pesquise e descubra capas de outros modelos que são compatíveis.
           </p>
 
           {/* Search Bar with Autocomplete */}
