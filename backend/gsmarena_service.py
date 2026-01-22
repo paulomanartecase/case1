@@ -9,18 +9,71 @@ import time
 import logging
 from typing import Optional, Dict, List, Tuple
 from dataclasses import dataclass
+import random
 
 logger = logging.getLogger(__name__)
 
-# Headers to mimic browser request
-HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-    'Accept-Language': 'en-US,en;q=0.5',
-    'Connection': 'keep-alive',
-}
+# Headers to mimic browser request - rotate user agents
+USER_AGENTS = [
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15',
+]
+
+def get_headers():
+    return {
+        'User-Agent': random.choice(USER_AGENTS),
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Connection': 'keep-alive',
+        'Upgrade-Insecure-Requests': '1',
+        'Cache-Control': 'max-age=0',
+    }
 
 BASE_URL = "https://www.gsmarena.com"
+
+# Simple in-memory cache
+_cache = {}
+CACHE_TTL = 3600  # 1 hour
+
+def cached_request(url: str, max_retries: int = 3) -> Optional[str]:
+    """Make a cached request with retry logic"""
+    import time as t
+    
+    # Check cache
+    if url in _cache:
+        cached_time, content = _cache[url]
+        if t.time() - cached_time < CACHE_TTL:
+            return content
+    
+    # Make request with retries
+    for attempt in range(max_retries):
+        try:
+            # Add delay between requests
+            if attempt > 0:
+                time.sleep(2 ** attempt)  # Exponential backoff
+            
+            response = requests.get(url, headers=get_headers(), timeout=15)
+            
+            if response.status_code == 429:
+                logger.warning(f"Rate limited, waiting... (attempt {attempt + 1})")
+                time.sleep(5 * (attempt + 1))
+                continue
+                
+            response.raise_for_status()
+            
+            # Cache successful response
+            _cache[url] = (t.time(), response.text)
+            return response.text
+            
+        except requests.exceptions.RequestException as e:
+            logger.warning(f"Request failed (attempt {attempt + 1}): {e}")
+            if attempt == max_retries - 1:
+                raise
+    
+    return None
 
 # Camera layout patterns based on real phone designs
 CAMERA_LAYOUTS = {
