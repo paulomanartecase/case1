@@ -358,25 +358,25 @@ export default function HomePage() {
             </div>
             <h4 className="text-white font-semibold mb-2">Dimensões</h4>
             <p className="text-gray-500 text-sm">
-              Compare altura, largura e espessura entre modelos
+              Tolerância de ±2mm em altura e ±1.5mm em largura
             </p>
           </div>
           <div className="text-center p-6">
             <div className="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-4">
               <Camera className="w-6 h-6 text-purple-500" strokeWidth={1.5} />
             </div>
-            <h4 className="text-white font-semibold mb-2">Posição das Câmeras</h4>
+            <h4 className="text-white font-semibold mb-2">Recorte das Câmeras</h4>
             <p className="text-gray-500 text-sm">
-              Veja se as câmeras estão na mesma posição
+              Verifica se o recorte da capa alinha com as câmeras
             </p>
           </div>
           <div className="text-center p-6">
             <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
               <CircleDot className="w-6 h-6 text-emerald-500" strokeWidth={1.5} />
             </div>
-            <h4 className="text-white font-semibold mb-2">Botões</h4>
+            <h4 className="text-white font-semibold mb-2">Recorte dos Botões</h4>
             <p className="text-gray-500 text-sm">
-              Compare a localização dos botões físicos
+              Confirma que os botões ficam acessíveis
             </p>
           </div>
         </div>
