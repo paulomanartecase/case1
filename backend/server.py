@@ -822,8 +822,167 @@ async def gsm_available_brands():
         "brands": [
             "Apple", "Samsung", "Xiaomi", "Google", "OnePlus", 
             "Huawei", "Oppo", "Vivo", "Realme", "Motorola", 
-            "Sony", "Asus", "Nothing", "POCO"
+            "Sony", "Asus", "Nothing", "POCO", "Honor", "ZTE"
         ]
+    }
+
+# Camera layout database based on real phone designs
+CAMERA_LAYOUTS_DB = {
+    # Apple - square module top-left corner
+    "Apple": {
+        "default": {"layout": "square", "x": 15, "y": 8},
+        "Pro Max": {"layout": "square", "x": 15, "y": 8},
+        "Pro": {"layout": "square", "x": 15, "y": 8},
+    },
+    # Samsung - vertical strip on left
+    "Samsung": {
+        "default": {"layout": "vertical", "x": 15, "y": 6},
+        "Galaxy S2": {"layout": "vertical", "x": 10, "y": 5},
+        "Galaxy A": {"layout": "vertical", "x": 15, "y": 8},
+        "Ultra": {"layout": "vertical", "x": 15, "y": 6},
+    },
+    # Google Pixel - horizontal bar across top
+    "Google": {
+        "default": {"layout": "horizontal", "x": 50, "y": 6},
+        "Pixel": {"layout": "horizontal", "x": 50, "y": 6},
+    },
+    # Xiaomi
+    "Xiaomi": {
+        "default": {"layout": "vertical", "x": 15, "y": 8},
+        "Note 9S": {"layout": "square", "x": 50, "y": 12},
+        "Note": {"layout": "vertical", "x": 15, "y": 8},
+        "Ultra": {"layout": "circular", "x": 50, "y": 15},
+        "13": {"layout": "square", "x": 15, "y": 10},
+        "14": {"layout": "square", "x": 15, "y": 10},
+    },
+    # OnePlus
+    "OnePlus": {
+        "default": {"layout": "circular", "x": 15, "y": 12},
+        "11": {"layout": "circular", "x": 15, "y": 12},
+        "12": {"layout": "circular", "x": 15, "y": 12},
+        "Nord": {"layout": "vertical", "x": 15, "y": 10},
+    },
+    # POCO
+    "POCO": {
+        "default": {"layout": "vertical", "x": 15, "y": 10},
+        "X3": {"layout": "square", "x": 50, "y": 12},
+        "X6": {"layout": "vertical", "x": 15, "y": 10},
+        "F": {"layout": "vertical", "x": 15, "y": 10},
+    },
+    # Realme
+    "Realme": {
+        "default": {"layout": "vertical", "x": 15, "y": 10},
+        "GT": {"layout": "vertical", "x": 15, "y": 8},
+        "Pro": {"layout": "circular", "x": 50, "y": 12},
+    },
+    # Motorola - circular center
+    "Motorola": {
+        "default": {"layout": "circular", "x": 50, "y": 10},
+        "Edge": {"layout": "circular", "x": 50, "y": 10},
+    },
+    # Nothing - vertical center
+    "Nothing": {
+        "default": {"layout": "vertical", "x": 50, "y": 12},
+        "Phone": {"layout": "vertical", "x": 50, "y": 12},
+    },
+    # Huawei - circular center
+    "Huawei": {
+        "default": {"layout": "circular", "x": 50, "y": 12},
+        "P60": {"layout": "circular", "x": 50, "y": 15},
+        "Mate": {"layout": "circular", "x": 50, "y": 12},
+    },
+    # Oppo
+    "Oppo": {
+        "default": {"layout": "vertical", "x": 15, "y": 10},
+        "Find": {"layout": "circular", "x": 50, "y": 12},
+        "Reno": {"layout": "vertical", "x": 15, "y": 10},
+    },
+    # Vivo
+    "Vivo": {
+        "default": {"layout": "circular", "x": 50, "y": 12},
+        "X": {"layout": "circular", "x": 50, "y": 12},
+    },
+    # Sony - vertical left
+    "Sony": {
+        "default": {"layout": "vertical", "x": 15, "y": 8},
+        "Xperia": {"layout": "vertical", "x": 15, "y": 8},
+    },
+    # Asus
+    "Asus": {
+        "default": {"layout": "vertical", "x": 50, "y": 12},
+        "ROG": {"layout": "vertical", "x": 50, "y": 12},
+        "Zenfone": {"layout": "vertical", "x": 15, "y": 10},
+    },
+}
+
+BUTTON_POSITIONS_DB = {
+    "Apple": {"power_y": 50, "volume_y": 40},
+    "Samsung": {"power_y": 45, "volume_y": 40},
+    "Google": {"power_y": 45, "volume_y": 55},
+    "Xiaomi": {"power_y": 42, "volume_y": 35},
+    "OnePlus": {"power_y": 45, "volume_y": 40},
+    "POCO": {"power_y": 42, "volume_y": 35},
+    "Realme": {"power_y": 45, "volume_y": 40},
+    "Motorola": {"power_y": 45, "volume_y": 40},
+    "Nothing": {"power_y": 45, "volume_y": 40},
+    "Huawei": {"power_y": 45, "volume_y": 40},
+    "Oppo": {"power_y": 45, "volume_y": 40},
+    "Vivo": {"power_y": 45, "volume_y": 40},
+    "Sony": {"power_y": 45, "volume_y": 35},
+    "Asus": {"power_y": 45, "volume_y": 40},
+    "Honor": {"power_y": 45, "volume_y": 40},
+    "ZTE": {"power_y": 45, "volume_y": 40},
+}
+
+def get_camera_info_for_phone(brand: str, model: str) -> dict:
+    """Get camera layout and position based on brand and model"""
+    brand_layouts = CAMERA_LAYOUTS_DB.get(brand, CAMERA_LAYOUTS_DB.get("Samsung", {}))
+    
+    # Try to match specific model patterns
+    for pattern, info in brand_layouts.items():
+        if pattern != "default" and pattern.lower() in model.lower():
+            return info
+    
+    return brand_layouts.get("default", {"layout": "vertical", "x": 15, "y": 10})
+
+def get_button_info_for_phone(brand: str) -> dict:
+    """Get button positions based on brand"""
+    return BUTTON_POSITIONS_DB.get(brand, {"power_y": 45, "volume_y": 40})
+
+@api_router.post("/phones/update-positions")
+async def update_phone_positions():
+    """Update camera and button positions for all phones based on brand/model patterns"""
+    phones = await db.phones.find({}, {"_id": 0}).to_list(1000)
+    
+    updated = 0
+    for phone in phones:
+        brand = phone.get('brand', '')
+        model = phone.get('model', '')
+        
+        # Get improved positions
+        camera_info = get_camera_info_for_phone(brand, model)
+        button_info = get_button_info_for_phone(brand)
+        
+        # Update in database
+        result = await db.phones.update_one(
+            {"id": phone['id']},
+            {"$set": {
+                "camera_layout": camera_info['layout'],
+                "camera_x": camera_info['x'],
+                "camera_y": camera_info['y'],
+                "power_button_y": button_info['power_y'],
+                "volume_button_y": button_info['volume_y']
+            }}
+        )
+        
+        if result.modified_count > 0:
+            updated += 1
+    
+    return {
+        "success": True,
+        "message": f"Updated {updated} phones with improved positions",
+        "total_phones": len(phones),
+        "updated": updated
     }
 
 # Include the router in the main app
