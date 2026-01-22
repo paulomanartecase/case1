@@ -749,6 +749,9 @@ async def gsm_import_phone(url: str = Query(..., description="GSMArena phone URL
     converted["id"] = str(uuid.uuid4())
     await db.phones.insert_one(converted)
     
+    # Return without _id
+    converted.pop('_id', None)
+    
     return {"success": True, "phone": converted}
 
 @api_router.post("/gsmarena/import-brand", response_model=GSMImportResult)
