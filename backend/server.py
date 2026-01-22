@@ -754,41 +754,69 @@ async def autocomplete(
 async def compare_phone(
     phone_id: str,
     brand: Optional[str] = Query(None, description="Filter by brand"),
-    limit: int = Query(10, ge=1, le=50, description="Number of results")
+    limit: int = Query(10, ge=1, le=50, description="Number of results"),
+    compatible_only: bool = Query(False, description="Show only compatible cases")
 ):
-    """Compare a phone with all others and get similarity scores"""
-    # Get reference phone
+    """
+    Find compatible cases for a phone.
+    Customer has phone_id, we're looking for cases from other phones that might fit.
+    """
+    # Get reference phone (customer's phone)
     ref_phone = await db.phones.find_one({"id": phone_id}, {"_id": 0})
     if not ref_phone:
         raise HTTPException(status_code=404, detail="Reference phone not found")
     
-    # Get all other phones with reasonable limit
+    # Get all other phones (phones we have cases for)
     query = {"id": {"$ne": phone_id}}
     if brand:
         query["brand"] = {"$regex": f"^{brand}$", "$options": "i"}
     all_phones = await db.phones.find(query, {"_id": 0}).to_list(100)
     
-    # Calculate similarities
+    # Calculate case compatibility
     similarities = []
+    compatible_count = 0
+    partial_count = 0
+    
     for phone in all_phones:
-        scores = calculate_total_similarity(ref_phone, phone)
+        compat = calculate_case_compatibility(ref_phone, phone)
+        
+        # Skip if filtering for compatible only
+        if compatible_only and not compat['might_work']:
+            continue
+        
+        # Count compatibility levels
+        if compat['is_compatible']:
+            compatible_count += 1
+        elif compat['might_work']:
+            partial_count += 1
+        
         similarities.append({
             "phone": phone,
-            "score": scores["total"],
-            "dimension_score": scores["dimension"],
-            "camera_score": scores["camera"],
-            "button_score": scores["button"]
+            "score": compat["total"],
+            "dimension_score": compat["dimension_score"],
+            "camera_score": compat["camera_score"],
+            "button_score": compat["button_score"],
+            "is_compatible": compat["is_compatible"],
+            "compatibility_level": compat["compatibility_level"],
+            "dimension_details": compat["dimension_details"],
+            "camera_details": compat["camera_details"],
+            "button_details": compat["button_details"]
         })
     
-    # Sort by total score descending
-    similarities.sort(key=lambda x: x["score"], reverse=True)
+    # Sort: compatible first, then by score
+    similarities.sort(key=lambda x: (
+        0 if x["is_compatible"] else (1 if x["compatibility_level"] == "partial" else 2),
+        -x["score"]
+    ))
     
     # Limit results
     similarities = similarities[:limit]
     
     return {
         "reference_phone": ref_phone,
-        "similar_phones": similarities
+        "similar_phones": similarities,
+        "compatible_count": compatible_count,
+        "partial_count": partial_count
     }
 
 @api_router.post("/phones", response_model=PhoneSpecs)
