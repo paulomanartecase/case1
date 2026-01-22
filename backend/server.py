@@ -250,9 +250,6 @@ def calculate_total_similarity(phone1: dict, phone2: dict) -> dict:
         "camera": result["camera_score"],
         "button": result["button_score"]
     }
-        "camera": cam_score,
-        "button": btn_score
-    }
 
 # Phone image URLs
 PHONE_IMAGES = {
