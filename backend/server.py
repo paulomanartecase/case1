@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, BackgroundTasks
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -10,6 +10,11 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 import math
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+
+# Import GSMArena service
+from gsmarena_service import search_phones, get_phone_specs, convert_gsm_to_phone_specs, get_brand_phones
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -18,6 +23,9 @@ load_dotenv(ROOT_DIR / '.env')
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+
+# Thread pool for blocking GSMArena requests
+executor = ThreadPoolExecutor(max_workers=3)
 
 # Create the main app without a prefix
 app = FastAPI()
