@@ -1,60 +1,74 @@
-# PhoneCompare - PRD
+# PhoneCase Finder - PRD
 
 ## Problem Statement
-Criar uma app para comparar medidas de telemóveis. Dado um telemóvel específico, encontrar outros com dimensões similares, posição das câmeras, localização dos botões, e retornar uma lista com pontuação de 1-10 de similaridade.
+Ferramenta para lojas de capas de telemóveis. Quando um cliente quer uma capa para um modelo específico que não está em stock, a app encontra capas de outros modelos que são fisicamente compatíveis.
+
+## User Personas
+- Vendedores de lojas de acessórios de telemóveis
+- Lojas online de capas
 
 ## Architecture
 - **Frontend**: React 19 + Tailwind + Shadcn UI
 - **Backend**: FastAPI + Motor (async MongoDB)
 - **Database**: MongoDB (62 telemóveis, 15 marcas)
-- **External**: GSMArena Web Scraper (com cache e retry)
+- **External**: GSMArena Web Scraper
 
-## What's Been Implemented (Jan 2025)
+## Core Features Implemented
 
-### Phase 1-2 - MVP + Melhorias ✅
-- Homepage com pesquisa e autocomplete
-- Filtros por marca
-- Algoritmo de similaridade
-- Modal de comparação detalhada
-
-### Phase 3 - Integração GSMArena ✅
-- Web scraper com cache e retry
-- Importação individual e em massa
-- Página de administração (/admin)
-
-### Phase 4 - Parsing Melhorado ✅
-- **Posições de câmeras por marca/modelo:**
-  - Apple: Square (15%, 8%) - canto superior esquerdo
-  - Google Pixel: Horizontal (50%, 6%) - barra central no topo
-  - Samsung: Vertical (15%, 6%) - lado esquerdo
-  - Huawei/Motorola: Circular (50%, 12%) - centro
-  - Nothing: Vertical (50%, 12%) - centro com LED
-  - Xiaomi Note 9S/POCO X3: Square (50%, 12%) - centro
+### 1. Algoritmo de Compatibilidade de Capas ✅
+- **Tolerâncias físicas:**
+  - Altura: ±2mm
+  - Largura: ±1.5mm  
+  - Espessura: ±1mm
   
-- **Posições de botões por marca:**
-  - Apple: Power=50%, Volume=40%
-  - Google: Power=45%, Volume=55% (ambos no lado direito)
-  - Samsung: Power=45%, Volume=40%
-  - Xiaomi/POCO: Power=42%, Volume=35%
-  
-- **Visualização SVG das silhuetas:**
-  - Componente PhoneSilhouette com câmeras e botões
-  - Comparação visual lado a lado no modal
-  - Legenda de cores (Power=azul, Volume=roxo)
+- **Verificações de compatibilidade:**
+  - Dimensões (35% do score)
+  - Recorte das câmeras (45% - crítico!)
+  - Recorte dos botões (20%)
+
+- **Níveis de compatibilidade:**
+  - `excellent`: Capa vai servir perfeitamente (score ≥8)
+  - `good`: Capa vai servir bem (score ≥6)
+  - `partial`: Pode servir com ajustes
+  - `incompatible`: Não vai servir
+
+### 2. Posições de Câmeras por Marca ✅
+- Apple: Square (15%, 8%) - canto superior esquerdo
+- Google Pixel: Horizontal (50%, 6%) - barra central
+- Samsung: Vertical (15%, 6%) - lado esquerdo
+- Huawei/Motorola: Circular (50%, 12%) - centro
+- Xiaomi/POCO: Varia por modelo
+
+### 3. UI para Loja ✅
+- Homepage: "Encontre capas compatíveis"
+- Pesquisa com autocomplete
+- Filtro por marca
+- Toggle "Só compatíveis"
+- Contadores: X compatíveis, Y parciais
+- Cards com ✓/✗ para cada critério
+- Modal de análise detalhada com silhuetas
 
 ## API Endpoints
-- `GET /api/phones` - Lista telemóveis
-- `GET /api/compare/{id}` - Comparação
-- `GET /api/autocomplete?q=query` - Sugestões
-- `GET /api/gsmarena/search?q=query` - Pesquisa GSMArena
-- `POST /api/gsmarena/import?url=` - Importar telemóvel
-- `POST /api/phones/update-positions` - Atualizar posições
+- `GET /api/compare/{id}` - Encontra capas compatíveis
+  - `compatible_only=true` - Só mostra compatíveis
+  - Retorna: `compatible_count`, `partial_count`
+  - Detalhes: `dimension_details`, `camera_details`, `button_details`
+- `POST /api/phones/update-positions` - Atualiza posições
+- `POST /api/gsmarena/import` - Importa do GSMArena
 
 ## Database Stats
-- Total phones: 62
-- Brands: 15 (Apple, Asus, Google, Huawei, Motorola, Nothing, OnePlus, Oppo, POCO, Realme, Samsung, Sony, Vivo, Xiaomi, ZTE)
+- 62 telemóveis
+- 15 marcas
+- Posições atualizadas para 59 modelos
+
+## Exemplo de Uso
+**Cliente pede capa para iPhone 15:**
+- iPhone 16: 10.0 - Compatível (mesmas dimensões!)
+- iPhone 14: 9.8 - Compatível (Δ -0.9mm altura)
+- iPhone 13: 9.7 - Compatível
+- Total: 10 capas compatíveis
 
 ## Next Tasks
-1. Melhorar detecção automática de layout por imagem
-2. Adicionar mais marcas/modelos
-3. Cache Redis para GSMArena requests
+1. Adicionar mais telemóveis via GSMArena
+2. Melhorar detecção de layout de câmeras por imagem
+3. Adicionar gestão de inventário de capas
