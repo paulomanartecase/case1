@@ -272,10 +272,12 @@ async def root():
 @api_router.get("/phones", response_model=List[PhoneSpecs])
 async def get_all_phones(
     brand: Optional[str] = Query(None, description="Filter by brand"),
-    search: Optional[str] = Query(None, description="Search by model name")
+    search: Optional[str] = Query(None, description="Search by model name"),
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(100, ge=1, le=100, description="Max records to return")
 ):
     """Get all phones with optional filters"""
-    phones = await db.phones.find({}, {"_id": 0}).to_list(1000)
+    phones = await db.phones.find({}, {"_id": 0}).skip(skip).limit(limit).to_list(limit)
     
     # If database is empty, populate with sample data
     if not phones:
@@ -308,23 +310,23 @@ async def get_phone(phone_id: str):
 @api_router.get("/brands", response_model=List[str])
 async def get_brands():
     """Get all unique phone brands"""
-    phones = await db.phones.find({}, {"_id": 0, "brand": 1}).to_list(1000)
+    # Use distinct for better performance
+    brands = await db.phones.distinct("brand")
     
     # If database is empty, populate with sample data
-    if not phones:
+    if not brands:
         for phone in SAMPLE_PHONES:
             phone_doc = {**phone, "id": str(uuid.uuid4())}
             await db.phones.insert_one(phone_doc)
-        phones = await db.phones.find({}, {"_id": 0, "brand": 1}).to_list(1000)
+        brands = await db.phones.distinct("brand")
     
-    brands = list(set(p['brand'] for p in phones))
     return sorted(brands)
 
 @api_router.get("/compare/{phone_id}", response_model=ComparisonResult)
 async def compare_phone(
     phone_id: str,
     brand: Optional[str] = Query(None, description="Filter by brand"),
-    limit: int = Query(10, description="Number of results")
+    limit: int = Query(10, ge=1, le=50, description="Number of results")
 ):
     """Compare a phone with all others and get similarity scores"""
     # Get reference phone
@@ -332,8 +334,11 @@ async def compare_phone(
     if not ref_phone:
         raise HTTPException(status_code=404, detail="Reference phone not found")
     
-    # Get all other phones
-    all_phones = await db.phones.find({"id": {"$ne": phone_id}}, {"_id": 0}).to_list(1000)
+    # Get all other phones with reasonable limit
+    query = {"id": {"$ne": phone_id}}
+    if brand:
+        query["brand"] = {"$regex": f"^{brand}$", "$options": "i"}
+    all_phones = await db.phones.find(query, {"_id": 0}).to_list(100)
     
     # Apply brand filter
     if brand:
