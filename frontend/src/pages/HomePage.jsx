@@ -340,7 +340,7 @@ export default function HomePage() {
 
                     <div className="mt-4 pt-3 border-t border-[#27272A]">
                       <span className="text-xs text-blue-400 group-hover:text-blue-300 transition-colors">
-                        Clique para comparar →
+                        Encontrar capas compatíveis →
                       </span>
                     </div>
                   </CardContent>
