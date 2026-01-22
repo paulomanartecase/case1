@@ -601,6 +601,35 @@ async def get_brands():
     
     return sorted(brands)
 
+@api_router.get("/autocomplete", response_model=List[AutocompleteResult])
+async def autocomplete(
+    q: str = Query(..., min_length=2, description="Search query"),
+    limit: int = Query(8, ge=1, le=15, description="Max suggestions")
+):
+    """Get autocomplete suggestions for phone search"""
+    search_lower = q.lower()
+    
+    # Search in database
+    phones = await db.phones.find({}, {"_id": 0, "id": 1, "display_name": 1, "brand": 1}).to_list(200)
+    
+    # Filter and score matches
+    matches = []
+    for phone in phones:
+        name_lower = phone['display_name'].lower()
+        brand_lower = phone['brand'].lower()
+        
+        # Prioritize starts-with matches
+        if name_lower.startswith(search_lower) or brand_lower.startswith(search_lower):
+            matches.append((0, phone))
+        elif search_lower in name_lower or search_lower in brand_lower:
+            matches.append((1, phone))
+    
+    # Sort by priority and limit
+    matches.sort(key=lambda x: x[0])
+    results = [{"id": m[1]['id'], "display_name": m[1]['display_name'], "brand": m[1]['brand']} for m in matches[:limit]]
+    
+    return results
+
 @api_router.get("/compare/{phone_id}", response_model=ComparisonResult)
 async def compare_phone(
     phone_id: str,
