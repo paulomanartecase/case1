@@ -218,10 +218,12 @@ def search_phones(query: str) -> List[Dict]:
     """Search for phones on GSMArena"""
     try:
         search_url = f"{BASE_URL}/results.php3?sQuickSearch=yes&sName={query.replace(' ', '+')}"
-        response = requests.get(search_url, headers=HEADERS, timeout=10)
-        response.raise_for_status()
         
-        soup = BeautifulSoup(response.text, 'html.parser')
+        html = cached_request(search_url)
+        if not html:
+            return []
+        
+        soup = BeautifulSoup(html, 'html.parser')
         phones = []
         
         # Find all phone results
@@ -250,10 +252,11 @@ def search_phones(query: str) -> List[Dict]:
 def get_phone_specs(phone_url: str) -> Optional[Dict]:
     """Get detailed specs for a specific phone"""
     try:
-        response = requests.get(phone_url, headers=HEADERS, timeout=10)
-        response.raise_for_status()
+        html = cached_request(phone_url)
+        if not html:
+            return None
         
-        soup = BeautifulSoup(response.text, 'html.parser')
+        soup = BeautifulSoup(html, 'html.parser')
         specs = {}
         
         # Get phone name
