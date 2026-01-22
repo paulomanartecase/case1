@@ -88,56 +88,161 @@ class ComparisonResult(BaseModel):
     reference_phone: PhoneSpecs
     similar_phones: List[PhoneSimilarity]
 
-# Similarity calculation functions
-def calculate_dimension_similarity(phone1: dict, phone2: dict) -> float:
-    """Calculate similarity based on dimensions (height, width, thickness)"""
-    height_diff = abs(phone1['height'] - phone2['height']) / phone1['height']
-    width_diff = abs(phone1['width'] - phone2['width']) / phone1['width']
-    thickness_diff = abs(phone1['thickness'] - phone2['thickness']) / phone1['thickness']
-    
-    # Average percentage difference, inverted to similarity
-    avg_diff = (height_diff + width_diff + thickness_diff) / 3
-    similarity = max(0, 1 - avg_diff * 5)  # Scale factor for sensitivity
-    return round(similarity * 10, 1)
+# Case compatibility calculation functions
+# Tolerances for case compatibility (in mm)
+TOLERANCE_HEIGHT = 2.0  # mm - cases can stretch slightly
+TOLERANCE_WIDTH = 1.5   # mm - less tolerance on width
+TOLERANCE_THICKNESS = 1.0  # mm - thickness is critical
+TOLERANCE_CAMERA_POSITION = 5  # % position tolerance
 
-def calculate_camera_similarity(phone1: dict, phone2: dict) -> float:
-    """Calculate similarity based on camera position and layout"""
-    # Position similarity
-    x_diff = abs(phone1['camera_x'] - phone2['camera_x']) / 100
-    y_diff = abs(phone1['camera_y'] - phone2['camera_y']) / 100
-    position_sim = 1 - math.sqrt(x_diff**2 + y_diff**2)
+def calculate_dimension_compatibility(phone1: dict, phone2: dict) -> dict:
+    """
+    Calculate if a case from phone2 could fit phone1.
+    Returns compatibility score and detailed analysis.
+    """
+    height_diff = phone2['height'] - phone1['height']  # Positive = case is bigger
+    width_diff = phone2['width'] - phone1['width']
+    thickness_diff = phone2['thickness'] - phone1['thickness']
     
-    # Layout similarity
-    layout_sim = 1.0 if phone1['camera_layout'] == phone2['camera_layout'] else 0.5
+    # Check if within tolerance
+    height_ok = -TOLERANCE_HEIGHT <= height_diff <= TOLERANCE_HEIGHT * 1.5
+    width_ok = -TOLERANCE_WIDTH <= width_diff <= TOLERANCE_WIDTH * 1.5
+    thickness_ok = -TOLERANCE_THICKNESS <= thickness_diff <= TOLERANCE_THICKNESS * 2
     
-    # Number of cameras
-    cam_diff = abs(phone1['num_cameras'] - phone2['num_cameras'])
-    cam_sim = max(0, 1 - cam_diff * 0.2)
+    # Calculate score (10 = perfect fit)
+    height_score = max(0, 10 - abs(height_diff) * 2)
+    width_score = max(0, 10 - abs(width_diff) * 3)
+    thickness_score = max(0, 10 - abs(thickness_diff) * 4)
     
-    total_sim = (position_sim * 0.5 + layout_sim * 0.3 + cam_sim * 0.2)
-    return round(total_sim * 10, 1)
+    # Weighted average - width and thickness are more critical for cases
+    total_score = (height_score * 0.25 + width_score * 0.35 + thickness_score * 0.4)
+    
+    return {
+        "score": round(total_score, 1),
+        "height_diff": round(height_diff, 2),
+        "width_diff": round(width_diff, 2),
+        "thickness_diff": round(thickness_diff, 2),
+        "height_compatible": height_ok,
+        "width_compatible": width_ok,
+        "thickness_compatible": thickness_ok,
+        "dimensions_compatible": height_ok and width_ok and thickness_ok
+    }
 
-def calculate_button_similarity(phone1: dict, phone2: dict) -> float:
-    """Calculate similarity based on button positions"""
-    power_diff = abs(phone1['power_button_y'] - phone2['power_button_y']) / 100
-    volume_diff = abs(phone1['volume_button_y'] - phone2['volume_button_y']) / 100
+def calculate_camera_compatibility(phone1: dict, phone2: dict) -> dict:
+    """
+    Check if camera cutout would align.
+    Critical for case compatibility!
+    """
+    x_diff = abs(phone1['camera_x'] - phone2['camera_x'])
+    y_diff = abs(phone1['camera_y'] - phone2['camera_y'])
     
-    avg_diff = (power_diff + volume_diff) / 2
-    similarity = max(0, 1 - avg_diff * 3)
-    return round(similarity * 10, 1)
+    # Position must be very close for cutout to work
+    position_ok = x_diff <= TOLERANCE_CAMERA_POSITION and y_diff <= TOLERANCE_CAMERA_POSITION
+    
+    # Layout should ideally match
+    layout_match = phone1['camera_layout'] == phone2['camera_layout']
+    
+    # Similar number of cameras (cutout size)
+    camera_diff = abs(phone1['num_cameras'] - phone2['num_cameras'])
+    camera_count_ok = camera_diff <= 1  # Allow 1 camera difference
+    
+    # Score calculation
+    position_score = max(0, 10 - (x_diff + y_diff) * 0.5)
+    layout_score = 10 if layout_match else 4
+    camera_score = max(0, 10 - camera_diff * 2)
+    
+    total_score = (position_score * 0.5 + layout_score * 0.3 + camera_score * 0.2)
+    
+    # Camera cutout compatible if position is close AND (layout matches OR case cutout is bigger)
+    cutout_compatible = position_ok and (layout_match or phone2['num_cameras'] >= phone1['num_cameras'])
+    
+    return {
+        "score": round(total_score, 1),
+        "x_diff": round(x_diff, 1),
+        "y_diff": round(y_diff, 1),
+        "position_compatible": position_ok,
+        "layout_match": layout_match,
+        "camera_count_ok": camera_count_ok,
+        "cutout_compatible": cutout_compatible
+    }
 
-def calculate_total_similarity(phone1: dict, phone2: dict) -> dict:
-    """Calculate overall similarity score"""
-    dim_score = calculate_dimension_similarity(phone1, phone2)
-    cam_score = calculate_camera_similarity(phone1, phone2)
-    btn_score = calculate_button_similarity(phone1, phone2)
+def calculate_button_compatibility(phone1: dict, phone2: dict) -> dict:
+    """
+    Check if button cutouts would align.
+    """
+    power_diff = abs(phone1['power_button_y'] - phone2['power_button_y'])
+    volume_diff = abs(phone1['volume_button_y'] - phone2['volume_button_y'])
     
-    # Weighted average (dimensions most important for case compatibility)
-    total = (dim_score * 0.5 + cam_score * 0.3 + btn_score * 0.2)
+    # Buttons need to be within 5% for cutouts to align
+    power_ok = power_diff <= 5
+    volume_ok = volume_diff <= 5
+    
+    power_score = max(0, 10 - power_diff * 0.5)
+    volume_score = max(0, 10 - volume_diff * 0.5)
+    
+    total_score = (power_score + volume_score) / 2
+    
+    return {
+        "score": round(total_score, 1),
+        "power_diff": round(power_diff, 1),
+        "volume_diff": round(volume_diff, 1),
+        "power_compatible": power_ok,
+        "volume_compatible": volume_ok,
+        "buttons_compatible": power_ok and volume_ok
+    }
+
+def calculate_case_compatibility(phone1: dict, phone2: dict) -> dict:
+    """
+    Calculate overall case compatibility.
+    phone1 = customer's phone (needs a case)
+    phone2 = phone we have a case for
+    """
+    dim = calculate_dimension_compatibility(phone1, phone2)
+    cam = calculate_camera_compatibility(phone1, phone2)
+    btn = calculate_button_compatibility(phone1, phone2)
+    
+    # Overall compatibility
+    is_compatible = dim['dimensions_compatible'] and cam['cutout_compatible'] and btn['buttons_compatible']
+    
+    # Might work with some issues
+    might_work = dim['dimensions_compatible'] and cam['position_compatible']
+    
+    # Total score (cameras are critical for cases!)
+    total = (dim['score'] * 0.35 + cam['score'] * 0.45 + btn['score'] * 0.2)
+    
+    # Compatibility level
+    if is_compatible and total >= 8:
+        compatibility_level = "excellent"
+    elif is_compatible and total >= 6:
+        compatibility_level = "good"
+    elif might_work:
+        compatibility_level = "partial"
+    else:
+        compatibility_level = "incompatible"
     
     return {
         "total": round(total, 1),
-        "dimension": dim_score,
+        "dimension_score": dim['score'],
+        "camera_score": cam['score'],
+        "button_score": btn['score'],
+        "is_compatible": is_compatible,
+        "might_work": might_work,
+        "compatibility_level": compatibility_level,
+        "dimension_details": dim,
+        "camera_details": cam,
+        "button_details": btn
+    }
+
+# Legacy function for backward compatibility
+def calculate_total_similarity(phone1: dict, phone2: dict) -> dict:
+    """Calculate overall similarity score (legacy)"""
+    result = calculate_case_compatibility(phone1, phone2)
+    return {
+        "total": result["total"],
+        "dimension": result["dimension_score"],
+        "camera": result["camera_score"],
+        "button": result["button_score"]
+    }
         "camera": cam_score,
         "button": btn_score
     }
